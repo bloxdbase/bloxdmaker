@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-labelledby="title description">
+  <title id="title">BloxdMaker logo</title>
+  <desc id="description">A green isometric pixel block beside the BloxdMaker wordmark.</desc>
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#70ef9b"/>
+      <stop offset="1" stop-color="#2bd67f"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2fcf88"/>
+      <stop offset="1" stop-color="#169d70"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24b87a"/>
+      <stop offset="1" stop-color="#087c60"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(12 8)">
+    <path d="M78 8 144 44 78 80 12 44Z" fill="url(#top)" stroke="#dfffea" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M12 44 78 80v72L12 116Z" fill="url(#left)" stroke="#dfffea" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M144 44 78 80v72l66-36Z" fill="url(#right)" stroke="#dfffea" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M48 44 78 28l30 16-30 16Z" fill="#afffc8" opacity=".95"/>
+    <path d="M78 60v18l15-8V52Z" fill="#d9ffe6" opacity=".9"/>
+    <path d="M48 44l30 16v18L48 62Z" fill="#55dba2"/>
+    <path d="M108 44 78 60v18l30-16Z" fill="#15966c"/>
+    <path d="M27 48v18l18 10V58Z" fill="#79ecad"/>
+    <path d="M111 73v18l18-10V63Z" fill="#087b61"/>
+  </g>
+  <g fill="#f4fff8" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">
+    <text x="184" y="112">Bloxd</text>
+  </g>
+  <g fill="#69dfa3" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">
+    <text x="409" y="112">Maker</text>
+  </g>
+</svg>
