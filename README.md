@@ -1,6 +1,6 @@
 # BloxdMaker
 
-A browser-based toolkit with a landing page, texture editor, animation editor and cutscene editor.
+A browser-based toolkit with a landing page, multi-texture and multi-model editor, animation editor, and cutscene editor.
 
 ## Project structure
 
@@ -10,8 +10,15 @@ BloxdMaker/
 ├── tpackmaker.html
 ├── animationmaker.html
 ├── cutscenemaker.html
+├── help.html
+├── terms.html
+├── privacy.html
+├── updates.html
+├── releases.html
 ├── assets/
-│   └── bloxdmaker-logo.png   # Add your logo image here
+│   ├── bloxdmaker-logo.svg
+│   ├── favicon.ico
+│   └── info-pages.css
 ├── tsconfig.json
 └── js/
     ├── app.ts
@@ -31,6 +38,10 @@ npx tsc
 ```
 
 The compiler writes browser JavaScript files into `js/build/`.
+
+The Texture Pack Maker supports multiple square textures and voxel models. Its model viewport uses WebGL for shaded 3D block editing, orbit, and zoom. Folder export saves every texture as a PNG under `textures/`, every model as a GLB under `models/`, and an empty CSS file under `css/`; it does not create skybox files or ZIP archives. Folder export requires every model to contain a voxel and uses the browser's directory picker (a supported browser such as Chrome or Edge over HTTPS or localhost).
+
+The Cutscene Maker previews camera movement as a diagram and generates World Code for Bloxd's documented `gameCamera` path option. The preview does not connect to a live game.
 
 ## Run the site
 
