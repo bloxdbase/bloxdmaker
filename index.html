@@ -1,11 +1,12 @@
+<!-- BloxdBase Maker -->
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111827" />
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <title>BloxdMaker — Create for Bloxd.io</title>
-    <link rel="icon" href="assets/bloxdmaker-logo.svg" type="image/x-icon">
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -28,6 +29,8 @@
         margin: 0;
         background:
           radial-gradient(circle at 80% 0, #243568 0, transparent 34%), #0b1020;
+        background-size: 160% 160%;
+        animation: ambient-drift 24s ease-in-out infinite alternate;
         min-height: 100vh;
       }
       header {
@@ -79,6 +82,7 @@
       .hero {
         text-align: center;
         padding: 35px 0 55px;
+        animation: hero-enter 750ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
       }
       .eyebrow {
         color: #93c5fd;
@@ -92,7 +96,9 @@
         line-height: 1.02;
         margin: 16px 0;
         background: linear-gradient(90deg, #fff, #a5b4fc, #67e8f9);
+        background-size: 200% 100%;
         background-clip: text;
+        animation: title-shimmer 8s ease-in-out infinite alternate;
         color: transparent;
       }
       .hero p {
@@ -116,6 +122,13 @@
         color: inherit;
         text-decoration: none;
         transition: 0.2s;
+        animation: card-enter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .tool-card:nth-child(2) {
+        animation-delay: 120ms;
+      }
+      .tool-card:nth-child(3) {
+        animation-delay: 240ms;
       }
       .tool-card:hover {
         transform: translateY(-5px);
@@ -141,12 +154,80 @@
         color: #aab6d0;
         line-height: 1.6;
       }
+      .quick-links {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      .quick-links a {
+        color: #cbd5e1;
+        padding: 8px 11px;
+        border: 1px solid #ffffff20;
+        border-radius: 9px;
+        text-decoration: none;
+      }
+      .quick-links a:hover {
+        border-color: #818cf8;
+        color: white;
+      }
       footer {
         text-align: center;
         padding: 30px;
         color: #7785a5;
         border-top: 1px solid #ffffff14;
         font-size: 13px;
+      }
+      @keyframes ambient-drift {
+        from {
+          background-position: 0% 0%;
+        }
+        to {
+          background-position: 100% 100%;
+        }
+      }
+      @keyframes hero-enter {
+        from {
+          opacity: 0;
+          translate: 0 18px;
+        }
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+      @keyframes card-enter {
+        from {
+          opacity: 0;
+          translate: 0 22px;
+        }
+        to {
+          opacity: 1;
+          translate: 0 0;
+        }
+      }
+      @keyframes title-shimmer {
+        from {
+          background-position: 0% 50%;
+        }
+        to {
+          background-position: 100% 50%;
+        }
+      }
+      .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .footer-links a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .footer-links a:hover {
+        color: #eaf0ff;
+        text-decoration: underline;
       }
       @media (max-width: 760px) {
         header {
@@ -158,6 +239,21 @@
         }
         main {
           padding-top: 40px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+        .hero,
+        .tool-card {
+          opacity: 1;
+          translate: none;
         }
       }
     </style>
@@ -187,17 +283,17 @@
         <div class="eyebrow">A creative toolkit for Bloxd.io</div>
         <h1>Build your next idea.</h1>
         <p>
-          Create texture concepts, design character animations and plan
-          cinematic cutscenes with one simple browser-based workspace.
+          Design square textures and voxel models, create character animations,
+          and plan cinematic cutscenes in one browser-based workspace.
         </p>
       </section>
       <section class="cards">
-        <a class="tool-card" href="tpackmaker.html"
+        <a class="tool-card" href="tpackmaker.html#canvas"
           ><div class="symbol"><i class="fa-solid fa-palette"></i></div>
           <h2>Texture Pack Maker</h2>
           <p>
-            Draw pixel textures, choose a canvas size and export your work as a
-            PNG image.
+            Create multiple square textures and voxel models, then save them
+            together in a texture pack folder.
           </p></a
         >
         <a class="tool-card" href="animationmaker.html"
@@ -217,9 +313,23 @@
           </p></a
         >
       </section>
+      <nav class="quick-links" aria-label="Direct tool links">
+        <a href="tpackmaker.html#canvas">Texture Pack Maker / Canvas</a>
+        <a href="tpackmaker.html#model-maker">Texture Pack Maker / Models</a>
+        <a href="cutscenemaker.html#gamecamera-preview"
+          >Cutscene Maker / Camera Preview</a
+        >
+      </nav>
     </main>
     <footer>
       BloxdMaker · An independent creative tool. Not affiliated with Bloxd.io.
+      <nav class="footer-links" aria-label="Footer">
+        <a href="help.html">Help</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="updates.html">Updates</a>
+        <a href="releases.html">Releases</a>
+      </nav>
     </footer>
   </body>
 </html>
