@@ -15,10 +15,13 @@ BloxdMaker/
 ├── privacy.html
 ├── updates.html
 ├── releases.html
+├── scripts/
+│   └── create-minecraft-player-model.mjs
 ├── assets/
 │   ├── bloxdmaker-logo.svg
 │   ├── favicon.ico
-│   └── info-pages.css
+│   ├── info-pages.css
+│   └── minecraft-player.glb
 ├── tsconfig.json
 └── js/
     ├── app.ts
@@ -43,6 +46,8 @@ The Texture Pack Maker supports multiple square textures and voxel models. Its m
 
 The Cutscene Maker previews camera movement as a diagram and generates World Code for Bloxd's documented `gameCamera` path option. The preview does not connect to a live game.
 
+The Animation Maker uses a blank, untextured Steve-style model generated from the bundled 64 × 64 Blockbench skin project. Head, arms, and legs are separate named GLB meshes; keyframes can set their local positions and rotations. No model or skin upload is used. The editor exports a direct `api.animateEntity(myId, animation, 0, 1)` JavaScript call using `[x, y, z]` point arrays, normalized keyframe times, and radian rotations. Regenerate the model with `node scripts/create-minecraft-player-model.mjs`.
+
 ## Run the site
 
 Serve the project through a local web server after compiling. Open `index.html` for the landing page; the three editor pages use standard `.html` filenames and do not require URL rewrites.
@@ -51,4 +56,4 @@ The pages load Font Awesome from its CDN, so an internet connection is needed fo
 
 ## Important API note
 
-The animation and cutscene editors export structured JSON data and example templates. They do not call Bloxd.io runtime functions. Connect the exported data to Bloxd APIs only after checking the current official Bloxd documentation and confirming the exact supported functions and parameters.
+The animation and cutscene editors export code but do not call Bloxd.io runtime functions. Animation output is a ready-to-edit `api.animateEntity` example; the cutscene editor generates a `gameCamera` example. Verify current official Bloxd documentation and use the generated code in your own World Code.

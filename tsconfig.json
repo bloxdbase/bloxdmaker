@@ -9,7 +9,10 @@
     "noEmitOnError": true,
     "skipLibCheck": true,
     "lib": ["ES2020", "DOM"],
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@/*": ["./js/*"]
+    }
   },
   "include": ["js/**/*.ts"],
   "exclude": ["js/build"]

@@ -190,11 +190,12 @@
         overflow: auto;
       }
       canvas {
-        image-rendering: pixelated;
+        image-rendering: auto;
         max-width: 100%;
         height: auto;
-        background: #fff;
+        background: #0a1020;
         border-radius: 3px;
+        touch-action: none;
       }
       .canvas-large {
         width: min(100%, 560px);
@@ -327,12 +328,33 @@
       <div class="page-heading">
         <div>
           <h1><i class="fa-solid fa-film"></i> Animation Maker</h1>
-          <p>Build a pose sequence using editable character-part rotations.</p>
+          <p>
+            Animate the bundled Blockbench Steve model and export keyframes in
+            Bloxd's AnimationSchema format.
+          </p>
         </div>
       </div>
       <div class="workspace">
         <section class="panel">
-          <h2>Character preview</h2>
+          <h2>Blockbench Steve model preview</h2>
+          <p class="muted">
+            Blank, untextured 64 × 64 Steve model based on the bundled
+            Blockbench project. Move and rotate each mesh part; no uploads are
+            used.
+          </p>
+          <p id="modelStatus" class="stat" role="status" aria-live="polite">
+            Loading the bundled Blockbench model…
+          </p>
+          <a class="button" href="assets/minecraft-player.glb" download>
+            <i class="fa-solid fa-download"></i> Download player model (.glb)
+          </a>
+          <a
+            class="button secondary"
+            href="assets/minecraft-player.bbmodel"
+            download
+          >
+            <i class="fa-solid fa-download"></i> Blockbench source (.bbmodel)
+          </a>
           <div class="canvas-wrap">
             <canvas
               id="animationCanvas"
@@ -341,6 +363,10 @@
               height="420"
             ></canvas>
           </div>
+          <p id="frameStatus" class="stat" aria-live="polite"></p>
+          <p class="muted">
+            Drag the preview to orbit the camera; scroll to zoom.
+          </p>
           <div class="actions">
             <button id="playAnimation">
               <i class="fa-solid fa-play"></i> Play</button
@@ -359,39 +385,67 @@
         </section>
         <aside class="panel">
           <h2>Animation settings</h2>
-          <label for="entityId">Entity ID / label</label
-          ><input id="entityId" value="player" /><label for="animationName"
-            >Animation name</label
+          <label for="animationName">Export file name</label
           ><input id="animationName" value="my_animation" /><label for="fps"
             >Frames per second</label
           ><input id="fps" type="number" min="1" max="60" value="8" />
-          <h3>Selected part</h3>
+          <label for="loopMode">Loop behavior</label>
+          <select id="loopMode">
+            <option value="true" selected>Loop</option>
+            <option value="false">Play once</option>
+            <option value="hold-on-last-frame">Hold on last frame</option>
+          </select>
+          <h3>Move selected mesh</h3>
+          <label for="partSelect">Minecraft model part</label>
           <select id="partSelect">
             <option>Head</option>
-            <option>Body</option>
             <option>LeftArm</option>
             <option>RightArm</option>
             <option>LeftLeg</option>
             <option>RightLeg</option>
           </select>
+          <p class="muted">Position offsets are in mesh-local model units.</p>
           <div class="axis-controls">
             <div>
-              <label for="partX">X</label
-              ><input id="partX" type="number" step="5" value="0" />
+              <label for="positionX">X</label
+              ><input id="positionX" type="number" step="0.1" value="0" />
             </div>
             <div>
-              <label for="partY">Y</label
-              ><input id="partY" type="number" step="5" value="0" />
+              <label for="positionY">Y</label
+              ><input id="positionY" type="number" step="0.1" value="0" />
             </div>
             <div>
-              <label for="partZ">Z</label
-              ><input id="partZ" type="number" step="5" value="0" />
+              <label for="positionZ">Z</label
+              ><input id="positionZ" type="number" step="0.1" value="0" />
+            </div>
+          </div>
+          <h3>Rotate selected mesh</h3>
+          <p class="muted">
+            Enter angles in degrees; exported rotations use radians.
+          </p>
+          <div class="axis-controls">
+            <div>
+              <label for="rotationX">X°</label
+              ><input id="rotationX" type="number" step="5" value="0" />
+            </div>
+            <div>
+              <label for="rotationY">Y°</label
+              ><input id="rotationY" type="number" step="5" value="0" />
+            </div>
+            <div>
+              <label for="rotationZ">Z°</label
+              ><input id="rotationZ" type="number" step="5" value="0" />
             </div>
           </div>
           <div class="actions">
             <button id="resetPart" class="secondary">Reset part</button>
           </div>
-          <h3>Generated animation data</h3>
+          <h3>Generated api.animateEntity code</h3>
+          <p class="muted">
+            Paste this JavaScript into World Code and replace
+            <code>myId</code> with the target entity ID. Keyframe points use [x,
+            y, z] arrays; rotations are radians.
+          </p>
           <textarea
             id="generatedCode"
             class="code"
@@ -402,15 +456,15 @@
             <button id="copyCode">
               <i class="fa-regular fa-copy"></i> Copy code</button
             ><button id="exportCode" class="secondary">
-              <i class="fa-solid fa-download"></i> Export .json
+              <i class="fa-solid fa-download"></i> Export .js
             </button>
           </div>
         </aside>
       </div>
     </main>
     <footer>
-      BloxdMaker Animation Maker · Exported data is a template, not a verified
-      Bloxd runtime API call.
+      BloxdMaker Animation Maker · Blank Blockbench model and
+      <code>api.animateEntity</code> export.
       <nav class="footer-links" aria-label="Footer">
         <a href="help.html">Help</a>
         <a href="terms.html">Terms</a>

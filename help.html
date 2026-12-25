@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Instructions for BloxdMaker editors." />
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="stylesheet" href="assets/info-pages.css" />
+    <title>Help — BloxdMaker</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker home" />
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="tpackmaker.html">Texture Pack Maker</a>
+        <a href="animationmaker.html">Animation Maker</a>
+        <a href="cutscenemaker.html">Cutscene Maker</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <p class="eyebrow">BloxdMaker</p>
+        <h1>Help and instructions</h1>
+        <p>
+          Choose a tool from the navigation. Your work stays in the current
+          browser page until you export or copy it, so save anything you want to
+          keep before reloading or closing the page.
+        </p>
+
+        <h2 id="texture-pack-maker">Texture Pack Maker</h2>
+        <ol>
+          <li>
+            <strong>Manage textures.</strong> The Textures list switches between
+            independent drawings. New texture creates a blank square; Duplicate
+            copies the selected texture; Delete removes it. At least one texture
+            is kept.
+          </li>
+          <li>
+            <strong>Draw a texture.</strong> Click or drag on the canvas to
+            paint. Choose a brush colour, set brush size from 1 to 12, and
+            choose Brush or Eraser. Undo reverses the most recent stroke; Clear
+            canvas fills the selected texture with white.
+          </li>
+          <li>
+            <strong>Choose its size and name.</strong> Set the texture name and
+            select a square resolution from 16×16 to 256×256. Each saved texture
+            has equal width and height. Changing resolution resets only the
+            selected texture, so export it first if you need to keep its
+            drawing.
+          </li>
+          <li>
+            <strong>Export a texture.</strong> Use Export PNG to save the
+            selected canvas on its own. Pack export includes every texture.
+          </li>
+          <li>
+            <strong>Manage and build models.</strong> New model creates a
+            separate empty model. Duplicate copies the selected model and its
+            voxels; Delete removes it. In the 3D viewport, drag to orbit and
+            scroll to zoom. Click a grid cell to place a block. Choose a block
+            colour, then set Placement layer from 0 to 7 to build upward. Place
+            / recolour paints the selected cell; Erase removes the nearest block
+            under the cursor. Clear model removes all blocks from the selected
+            model. Reset view restores the camera. Enter a model name and choose
+            Export .glb to save only that model.
+          </li>
+          <li>
+            <strong>Save the texture pack folder.</strong> Make sure every model
+            has at least one voxel. Enter the pack folder name and CSS filename,
+            then choose Save texture pack folder. In the browser’s folder
+            picker, select the parent folder where the pack should be created.
+            The app creates one PNG per texture, one GLB per model, and an empty
+            CSS file:
+            <pre>
+my-texture-pack/
+  textures/
+    my-texture.png
+    texture-2.png
+  models/
+    my-model.glb
+    model-2.glb
+  css/
+    styles.css (empty)</pre>
+            This editor does not create skybox files or a ZIP archive. The
+            browser may replace same-named files when saving into an existing
+            pack folder.
+          </li>
+        </ol>
+        <p class="note">
+          Folder saving requires a browser that supports directory access (such
+          as Chrome or Edge) and a secure context, such as HTTPS or localhost.
+          There is no ZIP fallback.
+        </p>
+
+        <h2 id="animation-maker">Animation Maker</h2>
+        <ol>
+          <li>
+            The editor loads a blank, untextured Steve-style model generated
+            from the bundled 64 × 64 Blockbench skin project. Download the
+            player model (.glb) or the Blockbench source (.bbmodel) if you want
+            to inspect the bundled files. There is no upload control.
+          </li>
+          <li>
+            Choose an export filename, frame rate, and loop behavior. Add,
+            duplicate, or delete frames to make the sequence.
+          </li>
+          <li>
+            Select a frame and mesh part (head, arms, or legs). Set X, Y, and Z
+            position offsets in mesh-local model units, and rotation angles in
+            degrees. The 3D preview updates the selected mesh; drag to orbit and
+            scroll to zoom. The torso stays in its default pose.
+          </li>
+          <li>
+            Press Play to cycle through frames at the selected frame rate and
+            Stop to return to editing.
+          </li>
+          <li>
+            Use Copy code or Export .js. The editor generates a complete
+            <code>api.animateEntity(myId, animation, 0, 1)</code> call. Replace
+            <code>myId</code> with your entity ID before using it. Keyframe
+            positions and rotations are [x, y, z] arrays, and rotation values
+            are converted to radians.
+          </li>
+        </ol>
+
+        <h2 id="cutscene-maker">Cutscene Maker</h2>
+        <ol>
+          <li>
+            Select a keyframe in the timeline. Add keyframe creates a copy of
+            the selected keyframe; Delete keyframe removes it. Deleting the only
+            keyframe resets it to the default.
+          </li>
+          <li>
+            For each selected path keyframe, set its duration, camera position
+            (X, Y, Z), and look-at target (X, Y, Z).
+          </li>
+          <li>
+            Use Copy code to copy the generated JavaScript or Export .js to save
+            it. The snippet calls the documented <code>gameCamera</code>
+            client option with a path, transition, letterboxing, and hidden HUD,
+            then shows how to return to the default camera. Add it to your own
+            Bloxd World Code and arrange for the default-camera call to run when
+            the cutscene finishes. The built-in preview is a camera-path
+            diagram, not a live game view.
+          </li>
+        </ol>
+
+        <h2>Common questions</h2>
+        <ul>
+          <li>
+            <strong>Where did my work go?</strong> Work is not saved
+            automatically. Export files before reloading or closing a page.
+          </li>
+          <li>
+            <strong>Why is folder saving unavailable?</strong> Use a supported
+            browser such as Chrome or Edge and open the site over HTTPS or
+            localhost.
+          </li>
+          <li>
+            <strong
+              >Do the animation or cutscene editors control the game?</strong
+            >
+            No. The Animation Maker exports JSON data. The Cutscene Maker
+            creates a JavaScript snippet, but does not execute it or connect to
+            a live game.
+          </li>
+        </ul>
+      </article>
+    </main>
+    <footer class="page-footer">
+      BloxdMaker · An independent creative tool.
+      <nav class="footer-links" aria-label="Footer">
+        <a href="help.html" aria-current="page">Help</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="updates.html">Updates</a>
+        <a href="releases.html">Releases</a>
+      </nav>
+    </footer>
+  </body>
+</html>
