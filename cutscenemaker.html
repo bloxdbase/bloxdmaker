@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <title>Cutscene Maker — BloxdMaker</title>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
     />
-    <link rel="icon" href="assets/bloxdmaker-logo.svg" type="image/x-icon">
     <style>
       :root {
         font-family:
@@ -264,6 +264,20 @@
         padding: 22px;
         font-size: 12px;
       }
+      .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .footer-links a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .footer-links a:hover {
+        color: #eaf0ff;
+        text-decoration: underline;
+      }
       @media (max-width: 850px) {
         header {
           align-items: flex-start;
@@ -279,24 +293,25 @@
       }
 
       .preview-scene {
-        height: 300px;
         border-radius: 12px;
         border: 1px solid #34415d;
-        background: linear-gradient(#17264a 0 60%, #263d4b 60%);
-        position: relative;
+        background: #0a1020;
         overflow: hidden;
-        display: grid;
-        place-items: center;
       }
-      .camera-marker {
-        width: 60px;
-        height: 42px;
-        border: 2px solid #a5b4fc;
-        border-radius: 9px;
-        display: grid;
-        place-items: center;
-        background: #111827aa;
-        color: #c7d2fe;
+      #cameraPreview {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .camera-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .camera-controls #previewTime {
+        color: #9eabc6;
+        font-size: 12px;
       }
     </style>
   </head>
@@ -320,14 +335,28 @@
       <div class="page-heading">
         <div>
           <h1><i class="fa-solid fa-video"></i> Cutscene Maker</h1>
-          <p>Plan camera positions and timing with a keyframe timeline.</p>
+          <p>
+            Plan a Bloxd <code>gameCamera</code> path and preview its camera
+            movement.
+          </p>
         </div>
       </div>
       <div class="workspace">
         <section class="panel">
-          <h2>Scene preview</h2>
+          <h2 id="gamecamera-preview">gameCamera path preview</h2>
           <div class="preview-scene">
-            <div class="camera-marker"><i class="fa-solid fa-video"></i></div>
+            <canvas
+              id="cameraPreview"
+              width="720"
+              height="360"
+              aria-label="Animated diagram preview of the gameCamera path"
+            ></canvas>
+          </div>
+          <div class="actions camera-controls">
+            <button id="playPreview">
+              <i class="fa-solid fa-play"></i> Play camera preview
+            </button>
+            <span id="previewTime" role="status">0.0 / 8.0 seconds</span>
           </div>
           <h3>Cutscene timeline</h3>
           <div id="cutsceneTimeline" class="timeline"></div>
@@ -349,17 +378,12 @@
             <button id="copyCutsceneCode">
               <i class="fa-regular fa-copy"></i> Copy code</button
             ><button id="exportCutsceneCode" class="secondary">
-              <i class="fa-solid fa-download"></i> Export .json
+              <i class="fa-solid fa-download"></i> Export .js
             </button>
           </div>
         </section>
         <aside class="panel">
-          <h2>Selected keyframe</h2>
-          <label for="cameraMode">Camera mode</label
-          ><select id="cameraMode">
-            <option value="position">Position</option>
-            <option value="lookAt">Look at target</option>
-          </select>
+          <h2>Selected path keyframe</h2>
           <label for="cameraDuration">Duration (seconds)</label
           ><input
             id="cameraDuration"
@@ -369,31 +393,54 @@
             step="0.1"
             value="2"
           />
+          <h3>Camera position</h3>
           <div class="row">
             <div>
-              <label for="cameraX">X</label
-              ><input id="cameraX" type="number" step="0.1" value="0" />
+              <label for="cameraX">X</label>
+              <input id="cameraX" type="number" step="0.1" value="0" />
             </div>
             <div>
-              <label for="cameraY">Y</label
-              ><input id="cameraY" type="number" step="0.1" value="5" />
+              <label for="cameraY">Y</label>
+              <input id="cameraY" type="number" step="0.1" value="20" />
             </div>
             <div>
-              <label for="cameraZ">Z</label
-              ><input id="cameraZ" type="number" step="0.1" value="10" />
+              <label for="cameraZ">Z</label>
+              <input id="cameraZ" type="number" step="0.1" value="5" />
+            </div>
+          </div>
+          <h3>Look-at target</h3>
+          <div class="row">
+            <div>
+              <label for="lookAtX">X</label>
+              <input id="lookAtX" type="number" step="0.1" value="0" />
+            </div>
+            <div>
+              <label for="lookAtY">Y</label>
+              <input id="lookAtY" type="number" step="0.1" value="0" />
+            </div>
+            <div>
+              <label for="lookAtZ">Z</label>
+              <input id="lookAtZ" type="number" step="0.1" value="0" />
             </div>
           </div>
           <p class="muted">
-            Each keyframe stores a camera mode, duration and three coordinates.
-            Exported output is editable cutscene data; connect it to a verified
-            runtime API separately.
+            Each path keyframe sets a duration, camera position, and look-at
+            target. The diagram previews the camera path; it does not control a
+            live Bloxd game.
           </p>
         </aside>
       </div>
     </main>
     <footer>
-      BloxdMaker Cutscene Maker · Exported data is a template, not a verified
-      Bloxd runtime API call.
+      BloxdMaker Cutscene Maker · Preview is a diagram; generated code targets
+      the documented gameCamera option.
+      <nav class="footer-links" aria-label="Footer">
+        <a href="help.html">Help</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="updates.html">Updates</a>
+        <a href="releases.html">Releases</a>
+      </nav>
     </footer>
     <script type="module" src="js/build/cutscenemaker.js"></script>
   </body>
