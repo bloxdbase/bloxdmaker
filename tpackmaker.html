@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <title>Texture Pack Maker — BloxdMaker</title>
     <link
       rel="stylesheet"
@@ -188,6 +189,111 @@
         min-height: 330px;
         overflow: auto;
       }
+      .model-panel {
+        margin-top: 18px;
+      }
+      .model-editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 270px;
+        gap: 16px;
+        align-items: start;
+      }
+      .model-main,
+      .model-sidebar {
+        min-width: 0;
+      }
+      .model-sidebar {
+        padding: 14px;
+        border: 1px solid #ffffff18;
+        border-radius: 12px;
+        background: #10182b;
+      }
+      .model-sidebar h3:first-child {
+        margin-top: 0;
+      }
+      .model-viewport {
+        position: relative;
+        min-height: 0;
+        padding: 0;
+        background: radial-gradient(ellipse at 50% 40%, #182642, #080d18 72%);
+      }
+      .maker-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 18px;
+      }
+      .maker-links a {
+        color: #cbd5e1;
+        text-decoration: none;
+        padding: 8px 11px;
+        border: 1px solid #ffffff20;
+        border-radius: 9px;
+        background: #151e35;
+      }
+      .maker-links a:hover {
+        color: white;
+        border-color: #818cf8;
+      }
+      #modelCanvas {
+        width: 100%;
+        display: block;
+        aspect-ratio: 14 / 9;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .axis-gizmo {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        display: grid;
+        gap: 5px;
+        color: #aab6d0;
+        font:
+          600 11px/1 ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        pointer-events: none;
+      }
+      .axis-gizmo span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .axis-gizmo i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+      .axis-x {
+        background: #fb7185;
+      }
+      .axis-y {
+        background: #6ee7b7;
+      }
+      .axis-z {
+        background: #60a5fa;
+      }
+      .viewport-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      #textureCanvas {
+        width: min(100%, 560px);
+        aspect-ratio: 1 / 1;
+      }
+      .model-fields {
+        display: grid;
+        gap: 4px;
+      }
+      @media (max-width: 900px) {
+        .model-editor {
+          grid-template-columns: 1fr;
+        }
+      }
       canvas {
         image-rendering: pixelated;
         max-width: 100%;
@@ -263,6 +369,20 @@
         padding: 22px;
         font-size: 12px;
       }
+      .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .footer-links a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .footer-links a:hover {
+        color: #eaf0ff;
+        text-decoration: underline;
+      }
       @media (max-width: 850px) {
         header {
           align-items: flex-start;
@@ -277,7 +397,6 @@
         }
       }
     </style>
-    <link rel="icon" href="assets/bloxdmaker-logo.svg" type="image/x-icon">
   </head>
   <body>
     <header>
@@ -299,12 +418,20 @@
       <div class="page-heading">
         <div>
           <h1><i class="fa-solid fa-palette"></i> Texture Pack Maker</h1>
-          <p>Create and export pixel-art texture concepts.</p>
+          <p>
+            Create pixel-art textures and build voxel models for PNG and GLB
+            export.
+          </p>
         </div>
       </div>
+      <nav class="maker-links" aria-label="Texture maker sections">
+        <a href="#canvas">Texture canvas</a>
+        <a href="#model-maker">3D model maker</a>
+        <a href="#pack-export">Pack export</a>
+      </nav>
       <div class="workspace">
         <section class="panel">
-          <h2>Texture canvas</h2>
+          <h2 id="canvas">Texture canvas</h2>
           <div class="canvas-wrap">
             <canvas id="textureCanvas" width="256" height="256"></canvas>
           </div>
@@ -324,6 +451,19 @@
               </select>
             </div>
           </div>
+          <h3>Textures</h3>
+          <div id="textureList" class="list" aria-label="Texture list"></div>
+          <div class="actions">
+            <button id="addTexture">
+              <i class="fa-solid fa-plus"></i> New texture
+            </button>
+            <button class="secondary" id="duplicateTexture">
+              <i class="fa-regular fa-copy"></i> Duplicate
+            </button>
+            <button class="danger" id="deleteTexture">
+              <i class="fa-solid fa-trash"></i> Delete
+            </button>
+          </div>
           <div class="actions">
             <button id="exportTexture">
               <i class="fa-solid fa-download"></i> Export PNG</button
@@ -334,8 +474,8 @@
             </button>
           </div>
           <p class="muted">
-            Tip: click or drag on the canvas to paint. The canvas uses
-            nearest-neighbour pixel rendering.
+            Click or drag to paint. Every texture is square, with resolutions
+            from 16 × 16 to 256 × 256 pixels.
           </p>
         </section>
         <aside class="panel">
@@ -354,8 +494,110 @@
           <div class="stat" id="textureInfo">256 × 256 pixels</div>
         </aside>
       </div>
+      <section class="panel model-panel">
+        <h2 id="model-maker">3D voxel models</h2>
+        <div class="model-editor">
+          <div class="model-main">
+            <div class="canvas-wrap model-viewport">
+              <canvas
+                id="modelCanvas"
+                width="720"
+                height="460"
+                aria-label="Interactive 3D voxel model editor. Drag to orbit, scroll to zoom, click to place blocks."
+              ></canvas>
+              <div class="axis-gizmo" aria-hidden="true">
+                <span><i class="axis-x"></i>X · East</span>
+                <span><i class="axis-y"></i>Y · Up</span>
+                <span><i class="axis-z"></i>Z · North</span>
+              </div>
+            </div>
+            <div class="viewport-tools">
+              <button id="exportModel" disabled>
+                <i class="fa-solid fa-download"></i> Export .glb
+              </button>
+              <button class="secondary" id="clearModel">
+                <i class="fa-solid fa-trash"></i> Clear model
+              </button>
+              <button class="secondary" id="resetModelView">
+                <i class="fa-solid fa-camera-rotate"></i> Reset view
+              </button>
+            </div>
+            <p class="muted">
+              Drag to orbit · Scroll to zoom · Click the grid to place · Choose
+              Erase, then click a block to remove it.
+            </p>
+            <div class="stat" id="modelInfo" role="status">0 voxels</div>
+          </div>
+          <aside class="model-sidebar">
+            <h3>Outliner · models</h3>
+            <div id="modelList" class="list" aria-label="Model list"></div>
+            <div class="actions">
+              <button id="addModel">
+                <i class="fa-solid fa-plus"></i> New
+              </button>
+              <button class="secondary" id="duplicateModel">
+                <i class="fa-regular fa-copy"></i> Duplicate
+              </button>
+              <button class="danger" id="deleteModel">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+            <h3>Selected model</h3>
+            <label for="modelName">Name</label>
+            <input id="modelName" value="my-model" maxlength="50" />
+            <h3>Block tool</h3>
+            <label for="modelColor">Block colour</label>
+            <input id="modelColor" type="color" value="#4f46e5" />
+            <label for="modelLayer">Placement layer · Y</label>
+            <input id="modelLayer" type="number" min="0" max="7" value="0" />
+            <label for="modelTool">Tool</label>
+            <select id="modelTool">
+              <option value="place">Place / recolour</option>
+              <option value="erase">Erase block</option>
+            </select>
+          </aside>
+        </div>
+      </section>
+      <section class="panel model-panel" id="pack-export">
+        <h2>Texture pack export</h2>
+        <p class="muted">
+          Save all square textures, voxel models, and an empty CSS file into the
+          texture pack folder layout.
+        </p>
+        <p class="muted">
+          Choose a parent folder when prompted. Folder saving requires browser
+          directory access on HTTPS or localhost; no ZIP is created.
+        </p>
+        <div class="model-fields">
+          <div>
+            <label for="packName">Texture pack folder name</label>
+            <input id="packName" value="my-texture-pack" maxlength="50" />
+          </div>
+          <div>
+            <label for="cssFileName">CSS filename (without extension)</label>
+            <input id="cssFileName" value="styles" maxlength="50" />
+          </div>
+        </div>
+        <div class="actions">
+          <button id="exportPack" disabled>
+            <i class="fa-solid fa-folder"></i> Save texture pack folder
+          </button>
+        </div>
+        <div class="stat" id="packInfo" role="status">
+          Add at least one voxel to save the texture pack folder.
+        </div>
+      </section>
     </main>
-    <footer>BloxdMaker Texture Pack Maker</footer>
+    <footer>
+      BloxdMaker Texture Pack Maker
+      <nav class="footer-links" aria-label="Footer">
+        <a href="help.html">Help</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="updates.html">Updates</a>
+        <a href="releases.html">Releases</a>
+      </nav>
+    </footer>
     <script type="module" src="js/build/tpackmaker.js"></script>
   </body>
 </html>
