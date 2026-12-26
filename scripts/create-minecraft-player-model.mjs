@@ -53,7 +53,12 @@ const bufferChunks = [];
 const bufferViews = [];
 const accessors = [];
 let bufferLength = 0;
-
+/**
+ * appends a buffer view
+ * @param {Buffer} bytes 
+ * @param {number} target 
+ * @returns {number}
+ */
 function appendBufferView(bytes, target) {
   const padding = (4 - (bufferLength % 4)) % 4;
   if (padding) {
@@ -71,7 +76,15 @@ function appendBufferView(bytes, target) {
   bufferLength += bytes.length;
   return bufferViews.length - 1;
 }
-
+/**
+ * appends a float accessor
+ * @param {number[]} values 
+ * @param {string | string[]} type 
+ * @param {number} count 
+ * @param {number[]} min 
+ * @param {number[]} max 
+ * @returns {number}
+ */
 function appendFloatAccessor(values, type, count, min, max) {
   const bytes = Buffer.from(new Float32Array(values).buffer);
   const bufferView = appendBufferView(bytes, 34962);
@@ -85,7 +98,12 @@ function appendFloatAccessor(values, type, count, min, max) {
   });
   return accessors.length - 1;
 }
-
+/**
+ * Appends Index Accessors and returns numbers
+ * 
+ * @param {number[]} values 
+ * @returns {number}
+ */
 function appendIndexAccessor(values) {
   const bytes = Buffer.from(new Uint16Array(values).buffer);
   const bufferView = appendBufferView(bytes, 34963);
@@ -99,7 +117,13 @@ function appendIndexAccessor(values) {
   });
   return accessors.length - 1;
 }
-
+/**
+ * Creates a cuboid geometry
+ * @param {Object} bounds - The bounds of the cuboid
+ * @param {number[]} bounds.min - The minimum coordinates
+ * @param {number[]} bounds.max - The maximum coordinates
+ * @returns {Object} The geometry data for the cuboid
+ */
 function createCuboid(bounds) {
   const [x0, y0, z0] = bounds.min;
   const [x1, y1, z1] = bounds.max;
