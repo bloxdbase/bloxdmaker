@@ -10,6 +10,7 @@ export interface CutsceneApi {
   selectedIndex: number;
   /**
    * Adds the keyframes for the cutscenes
+   * @returns {void}
    */
   addKeyframe(): void;
   deleteKeyframe(): void;
