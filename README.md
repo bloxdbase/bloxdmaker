@@ -15,6 +15,7 @@ BloxdMaker/
 ├── privacy.html
 ├── updates.html
 ├── releases.html
+├── releases.md
 ├── scripts/
 │   └── create-minecraft-player-model.mjs
 ├── assets/
