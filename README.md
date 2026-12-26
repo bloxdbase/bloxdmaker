@@ -1,60 +1,80 @@
-# BloxdMaker
+<div align="center">
+  <a href="https://bloxdbase.github.io/bloxdmaker/">
+    <img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker" width="220">
+  </a>
+  <p><strong>Creative tools for building Bloxd.io textures, models, animations, and cutscenes.</strong></p>
+  <p>
+    <a href="https://github.com/bloxdbase/bloxdmaker/releases/latest"><img src="https://img.shields.io/github/v/release/bloxdbase/bloxdmaker?label=release" alt="Latest release"></a>
+    <a href="https://github.com/bloxdbase/bloxdmaker/commits/main"><img src="https://img.shields.io/github/last-commit/bloxdbase/bloxdmaker/main" alt="Last commit"></a>
+    <a href="https://github.com/bloxdbase/bloxdmaker/issues"><img src="https://img.shields.io/github/issues/bloxdbase/bloxdmaker" alt="Open issues"></a>
+  </p>
+</div>
 
-A browser-based toolkit with a landing page, multi-texture and multi-model editor, animation editor, and cutscene editor.
+## About
 
-## Project structure
+BloxdMaker is a browser-based toolkit for creating assets and World Code examples for Bloxd.io. The editors run in your browser; your work is not uploaded to a BloxdMaker server.
+
+## Tools
+
+- **Texture Pack Maker** — Paint multiple square textures, build multiple voxel models, and save pack assets to a folder. Textures export as PNG and models as GLB.
+- **Animation Maker** — Pose the head, arms, and legs of the bundled blank Steve-style model. Export editable `api.animateEntity(myId, animation, 0, 1)` JavaScript.
+- **Cutscene Maker** — Arrange camera-path keyframes, preview the path, and export a `gameCamera` example.
+
+The Animation Maker needs no model or skin uploads. The Cutscene Maker preview is a diagram and does not connect to a live game. Generated code is for you to review and use in your own World Code.
+
+## Getting started
+
+### Use the hosted app
+
+Open [BloxdMaker](https://bloxdbase.github.io/bloxdmaker/) and choose a tool. Folder export requires a browser with directory access, such as Chrome or Edge, and a secure context (HTTPS or localhost).
+
+### Run locally
+
+Clone the repository and serve its root directory over HTTP:
+
+```bash
+git clone https://github.com/bloxdbase/bloxdmaker.git
+cd bloxdmaker
+python -m http.server 8000
+```
+
+Then open [http://localhost:8000](http://localhost:8000). A local server is needed for browser modules and bundled model assets. Font Awesome icons load from a CDN, so an internet connection is needed for those icons.
+
+### Build after editing TypeScript
+
+The browser-ready JavaScript is checked in under `js/build/`. After changing TypeScript source, regenerate it with TypeScript:
+
+```bash
+npx --yes --package typescript tsc -p tsconfig.json
+```
+
+## Project layout
 
 ```text
 BloxdMaker/
-├── index.html
-├── tpackmaker.html
-├── animationmaker.html
-├── cutscenemaker.html
-├── help.html
-├── terms.html
-├── privacy.html
-├── updates.html
-├── releases.html
-├── releases.md
-├── scripts/
-│   └── create-minecraft-player-model.mjs
-├── assets/
-│   ├── bloxdmaker-logo.svg
-│   ├── favicon.ico
-│   ├── info-pages.css
-│   └── minecraft-player.glb
-├── tsconfig.json
-└── js/
-    ├── app.ts
-    ├── tpackmaker.ts
-    ├── animationmaker.ts
-    ├── cutscenemaker.ts
-    └── build/                # Generated JavaScript
+├── assets/                 # Logo, favicon, and bundled model
+├── js/                     # TypeScript source and browser builds
+├── scripts/                # Bundled model generator
+├── index.html              # Landing page
+├── tpackmaker.html         # Texture and voxel model editor
+├── animationmaker.html     # Animation editor
+├── cutscenemaker.html      # Camera-path editor
+├── help.html               # Editor instructions
+├── updates.html            # Feature updates
+├── releases.html           # Release overview
+└── releases.md             # Versioned release history
 ```
 
-## Build TypeScript
+## Links
 
-Install TypeScript in the project:
+- [Open BloxdMaker](https://bloxdbase.github.io/bloxdmaker/)
+- [Texture Pack Maker](https://bloxdbase.github.io/bloxdmaker/tpackmaker.html)
+- [Animation Maker](https://bloxdbase.github.io/bloxdmaker/animationmaker.html)
+- [Cutscene Maker](https://bloxdbase.github.io/bloxdmaker/cutscenemaker.html)
+- [Help](https://bloxdbase.github.io/bloxdmaker/help.html)
+- [GitHub Releases](https://github.com/bloxdbase/bloxdmaker/releases)
+- [Report an issue](https://github.com/bloxdbase/bloxdmaker/issues)
 
-```bash
-npm install --save-dev typescript
-npx tsc
-```
+## Contributing
 
-The compiler writes browser JavaScript files into `js/build/`.
-
-The Texture Pack Maker supports multiple square textures and voxel models. Its model viewport uses WebGL for shaded 3D block editing, orbit, and zoom. Folder export saves every texture as a PNG under `textures/`, every model as a GLB under `models/`, and an empty CSS file under `css/`; it does not create skybox files or ZIP archives. Folder export requires every model to contain a voxel and uses the browser's directory picker (a supported browser such as Chrome or Edge over HTTPS or localhost).
-
-The Cutscene Maker previews camera movement as a diagram and generates World Code for Bloxd's documented `gameCamera` path option. The preview does not connect to a live game.
-
-The Animation Maker uses a blank, untextured Steve-style model generated from the bundled 64 × 64 Blockbench skin project. Head, arms, and legs are separate named GLB meshes; keyframes can set their local positions and rotations. No model or skin upload is used. The editor exports a direct `api.animateEntity(myId, animation, 0, 1)` JavaScript call using `[x, y, z]` point arrays, normalized keyframe times, and radian rotations. Regenerate the model with `node scripts/create-minecraft-player-model.mjs`.
-
-## Run the site
-
-Serve the project through a local web server after compiling. Open `index.html` for the landing page; the three editor pages use standard `.html` filenames and do not require URL rewrites.
-
-The pages load Font Awesome from its CDN, so an internet connection is needed for those icons.
-
-## Important API note
-
-The animation and cutscene editors export code but do not call Bloxd.io runtime functions. Animation output is a ready-to-edit `api.animateEntity` example; the cutscene editor generates a `gameCamera` example. Verify current official Bloxd documentation and use the generated code in your own World Code.
+Bug reports and improvements are welcome. Please [open an issue](https://github.com/bloxdbase/bloxdmaker/issues) to report a problem or discuss a larger change before submitting a pull request.
