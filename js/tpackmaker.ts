@@ -52,8 +52,6 @@ const api: TPackApi = {
     canvas.width = size;
     canvas.height = size;
     context.imageSmoothingEnabled = false;
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, size, size);
     undoStack.length = 0;
     const currentTexture = textureAssets[selectedTextureIndex];
     if (currentTexture) {
@@ -75,19 +73,18 @@ const api: TPackApi = {
     if (cell === lastCell) return;
     lastCell = cell;
     const size = this.brushSize;
-    context.fillStyle = this.tool === "eraser" ? "#ffffff" : this.color;
-    context.fillRect(
-      x - Math.floor(size / 2),
-      y - Math.floor(size / 2),
-      size,
-      size,
-    );
+    const left = x - Math.floor(size / 2);
+    const top = y - Math.floor(size / 2);
+    if (this.tool === "eraser") {
+      context.clearRect(left, top, size, size);
+    } else {
+      context.fillStyle = this.color;
+      context.fillRect(left, top, size, size);
+    }
   },
   clearTexture() {
     undoStack.push(context.getImageData(0, 0, canvas.width, canvas.height));
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
     saveCurrentTexture();
   },
   undo() {
@@ -109,8 +106,6 @@ const api: TPackApi = {
   },
 };
 
-context.fillStyle = "#ffffff";
-context.fillRect(0, 0, canvas.width, canvas.height);
 textureAssets.push({
   name: nameInput.value,
   resolution: canvas.width,
@@ -187,12 +182,6 @@ function selectTexture(index: number): void {
 
 function makeBlankTexture(name: string, resolution: number): TextureAsset {
   const imageData = context.createImageData(resolution, resolution);
-  for (let index = 0; index < imageData.data.length; index += 4) {
-    imageData.data[index] = 255;
-    imageData.data[index + 1] = 255;
-    imageData.data[index + 2] = 255;
-    imageData.data[index + 3] = 255;
-  }
   return { name, resolution, imageData };
 }
 
