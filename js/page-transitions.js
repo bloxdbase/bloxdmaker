@@ -1,5 +1,4 @@
 (() => {
-  const ENTER_DURATION_MS = 520;
   const EXIT_DURATION_MS = 180;
   const page = document.documentElement;
 
@@ -7,27 +6,11 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    @keyframes page-enter {
-      from {
-        opacity: 0;
-        transform: translateY(18px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
     @keyframes page-exit {
       to {
         opacity: 0;
         transform: translateY(-8px);
       }
-    }
-
-    html.is-entering body > main {
-      animation: page-enter ${ENTER_DURATION_MS}ms cubic-bezier(0.16, 1, 0.3, 1)
-        both;
     }
 
     html.is-leaving body {
@@ -36,19 +19,6 @@
     }
   `;
   document.head.append(style);
-
-  let enterTimer = 0;
-  function playEntryAnimation() {
-    window.clearTimeout(enterTimer);
-    page.classList.remove("is-leaving");
-    page.classList.add("is-entering");
-    enterTimer = window.setTimeout(
-      () => page.classList.remove("is-entering"),
-      ENTER_DURATION_MS,
-    );
-  }
-
-  playEntryAnimation();
 
   document.addEventListener("click", (event) => {
     if (
@@ -84,8 +54,6 @@
     }
 
     event.preventDefault();
-    window.clearTimeout(enterTimer);
-    page.classList.remove("is-entering");
     page.classList.add("is-leaving");
     window.setTimeout(
       () => window.location.assign(destination.href),
@@ -93,8 +61,5 @@
     );
   });
 
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) playEntryAnimation();
-    else page.classList.remove("is-leaving");
-  });
+  window.addEventListener("pageshow", () => page.classList.remove("is-leaving"));
 })();
