@@ -41,7 +41,6 @@ export interface AnimationApi {
   addFrame(): void;
   createFrame(): AnimationApi["AnimationFrames"];
 }
-
 export type NodeName =
   "head" | "body" | "left_arm" | "right_arm" | "left_leg" | "right_leg";
 export type Point = [number, number, number];
@@ -112,6 +111,7 @@ const EDITABLE_PARTS: PartName[] = [
   "LeftLeg",
   "RightLeg",
 ];
+const LAST_FRAME_DELETE_ERROR = "You cant delete until 0 frame";
 const NODE_NAMES: Record<PartName, NodeName> = {
   Head: "head",
   Body: "body",
@@ -127,6 +127,7 @@ const codeField =
 const partSelect = document.querySelector<HTMLSelectElement>("#partSelect")!;
 const modelStatus = document.querySelector<HTMLElement>("#modelStatus")!;
 const frameStatus = document.querySelector<HTMLElement>("#frameStatus")!;
+const frameError = document.querySelector<HTMLElement>("#frameError")!;
 const positionInputs: Record<Axis, HTMLInputElement> = {
   x: document.querySelector<HTMLInputElement>("#positionX")!,
   y: document.querySelector<HTMLInputElement>("#positionY")!,
@@ -530,6 +531,7 @@ function renderCanvas(): void {
 }
 
 function renderEditor(): void {
+  frameError.textContent = "";
   const part = safePart(partSelect.value);
   const transform = frames[selectedFrame][part];
   for (const axis of ["x", "y", "z"] as Axis[]) {
@@ -584,13 +586,24 @@ function duplicateFrame(): void {
 
 function deleteFrame(): void {
   if (frames.length <= 1) {
-    frames[0] = createPose();
-    renderEditor();
-    return;
+    throw new Error(LAST_FRAME_DELETE_ERROR);
   }
   frames.splice(selectedFrame, 1);
   selectedFrame = Math.min(selectedFrame, frames.length - 1);
   renderEditor();
+}
+
+function handleDeleteFrame(): void {
+  frameError.textContent = "";
+  try {
+    deleteFrame();
+  } catch (error) {
+    if (error instanceof Error && error.message === LAST_FRAME_DELETE_ERROR) {
+      frameError.textContent = error.message;
+      return;
+    }
+    throw error;
+  }
 }
 
 function stopAnimation(): void {
@@ -842,7 +855,9 @@ document.querySelector("#addFrame")!.addEventListener("click", addFrame);
 document
   .querySelector("#duplicateFrame")!
   .addEventListener("click", duplicateFrame);
-document.querySelector("#deleteFrame")!.addEventListener("click", deleteFrame);
+document
+  .querySelector("#deleteFrame")!
+  .addEventListener("click", handleDeleteFrame);
 document
   .querySelector("#playAnimation")!
   .addEventListener("click", playAnimation);
