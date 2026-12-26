@@ -2,6 +2,10 @@
   const ENTER_DURATION_MS = 520;
   const EXIT_DURATION_MS = 180;
   const page = document.documentElement;
+  const isLandingPage =
+    window.location.pathname === "/" ||
+    window.location.pathname.endsWith("/") ||
+    window.location.pathname.endsWith("/index.html");
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -41,6 +45,10 @@
   function playEntryAnimation() {
     window.clearTimeout(enterTimer);
     page.classList.remove("is-leaving");
+    if (isLandingPage) {
+      page.classList.remove("is-entering");
+      return;
+    }
     page.classList.add("is-entering");
     enterTimer = window.setTimeout(
       () => page.classList.remove("is-entering"),
