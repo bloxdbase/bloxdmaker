@@ -1,5 +1,5 @@
 (() => {
-  const ENTER_DURATION_MS = 360;
+  const ENTER_DURATION_MS = 520;
   const EXIT_DURATION_MS = 180;
   const page = document.documentElement;
 
@@ -25,8 +25,9 @@
       }
     }
 
-    html.is-entering body {
-      animation: page-enter ${ENTER_DURATION_MS}ms ease-out both;
+    html.is-entering body > main {
+      animation: page-enter ${ENTER_DURATION_MS}ms cubic-bezier(0.16, 1, 0.3, 1)
+        both;
     }
 
     html.is-leaving body {
