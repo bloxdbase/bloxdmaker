@@ -37,6 +37,10 @@ git clone https://github.com/bloxdbase/bloxdmaker.git
 cd bloxdmaker
 python -m http.server 8000
 ```
+or use:
+```bash
+gh repo clone bloxdbase/bloxdmaker
+```
 
 Then open [http://localhost:8000](http://localhost:8000). A local server is needed for browser modules and bundled model assets. Font Awesome icons load from a CDN, so an internet connection is needed for those icons.
 
