@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="assets/bloxdmaker-icon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="apple-touch-icon" href="assets/bloxdmaker-icon.png" />
     <title>Animation Maker — BloxdMaker</title>
     <link
       rel="stylesheet"
@@ -279,6 +281,12 @@
         color: #eaf0ff;
         text-decoration: underline;
       }
+      @media (max-width: 560px) {
+        .logo img {
+          width: 44px;
+          height: 44px;
+        }
+      }
       @media (max-width: 850px) {
         header {
           align-items: flex-start;
@@ -306,14 +314,282 @@
       .axis-controls label {
         margin-top: 6px;
       }
+      /* Blockbench-style Timeline (#timeline) */
+      .timeline-panel {
+        margin-top: 20px;
+        scroll-margin-top: 84px;
+      }
+      .bb-tl-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #ffffff16;
+        margin-bottom: 12px;
+      }
+      .bb-tl-group {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .bb-tl-group label {
+        margin: 0 2px 0 6px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .bb-tl-group input,
+      .bb-tl-group select {
+        width: auto;
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+      .bb-tl-btn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+      .bb-tl-time {
+        font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+        color: #69dfa3;
+        background: #0d1529;
+        border: 1px solid #2b3c5f;
+        padding: 6px 10px;
+        border-radius: 8px;
+      }
+      .bb-tl-body {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        border: 1px solid #2e3f64;
+        border-radius: 10px;
+        background: #0b1120;
+        overflow: hidden;
+      }
+      .bb-tl-left {
+        border-right: 1px solid #2e3f64;
+        background: #10192d;
+      }
+      .bb-tl-corner {
+        height: 30px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #8fa0c2;
+        border-bottom: 1px solid #2e3f64;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .bb-tl-header-row {
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 8px 0 6px;
+        border-bottom: 1px solid #1f2b44;
+        font-size: 12px;
+        color: #dbe6ff;
+        cursor: pointer;
+      }
+      .bb-tl-header-row.sub {
+        height: 26px;
+        padding-left: 28px;
+        font-size: 11px;
+        color: #93a4c7;
+        cursor: default;
+      }
+      .bb-tl-header-row.selected {
+        background: #1f2e52;
+        color: #69dfa3;
+      }
+      .bb-tl-label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bb-tl-caret,
+      .bb-tl-add {
+        background: transparent;
+        color: #9db0d4;
+        padding: 2px 5px;
+        font-size: 11px;
+        border-radius: 5px;
+      }
+      .bb-tl-caret:hover,
+      .bb-tl-add:hover {
+        background: #2b3d66;
+        color: #fff;
+      }
+      .bb-tl-scroll {
+        overflow-x: auto;
+        position: relative;
+      }
+      .bb-tl-ruler {
+        height: 30px;
+        position: relative;
+        background: #0f172a;
+        border-bottom: 1px solid #2e3f64;
+        cursor: ew-resize;
+        user-select: none;
+        touch-action: none;
+      }
+      .bb-tl-tick {
+        position: absolute;
+        bottom: 0;
+        width: 1px;
+        height: 7px;
+        background: #3b4d73;
+      }
+      .bb-tl-tick.major {
+        height: 16px;
+        background: #647bb0;
+      }
+      .bb-tl-tick span {
+        position: absolute;
+        top: -12px;
+        left: 3px;
+        font: 10px ui-monospace, monospace;
+        color: #aab9d9;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .bb-tl-tracks {
+        position: relative;
+      }
+      .bb-tl-track-row {
+        height: 32px;
+        position: relative;
+        border-bottom: 1px solid #1b263d;
+      }
+      .bb-tl-track-row.sub {
+        height: 26px;
+        background: #0d1426;
+      }
+      .bb-tl-track-row.selected {
+        background: #172442;
+      }
+      .bb-tl-gridline {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: #ffffff0a;
+        pointer-events: none;
+      }
+      .bb-tl-endmark {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #69dfa344;
+        pointer-events: none;
+      }
+      .bb-tl-kf {
+        position: absolute;
+        top: 50%;
+        width: 12px;
+        height: 12px;
+        padding: 0;
+        border-radius: 2px;
+        background: #818cf8;
+        border: 1.5px solid #e0e7ff;
+        transform: translate(-50%, -50%) rotate(45deg);
+        cursor: ew-resize;
+        touch-action: none;
+        z-index: 2;
+      }
+      .bb-tl-kf.pos {
+        background: #38bdf8;
+      }
+      .bb-tl-kf.rot {
+        background: #69dfa3;
+      }
+      .bb-tl-kf.selected {
+        background: #fbbf24;
+        border-color: #fff8dc;
+        z-index: 3;
+      }
+      .bb-tl-playhead {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #f43f5e;
+        pointer-events: none;
+        z-index: 4;
+      }
+      .bb-tl-playhead::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -5px;
+        border-left: 6px solid transparent;
+        border-right: 6px solid transparent;
+        border-top: 8px solid #f43f5e;
+      }
+      /* Blockbench JSON Converter (#convert) */
+      .convert-panel {
+        margin-top: 20px;
+        scroll-margin-top: 84px;
+      }
+      .convert-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .convert-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 12px 0;
+        padding: 12px;
+        border: 1px solid #2b3c5f;
+        border-radius: 10px;
+        background: #0d1529;
+      }
+      .convert-options label {
+        margin: 0 0 4px;
+      }
+      .convert-checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 8px 0 4px;
+        font-size: 12px;
+        color: #d6e0f5;
+      }
+      .convert-checks label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        cursor: pointer;
+      }
+      .convert-checks input[type="checkbox"] {
+        width: auto;
+        accent-color: #69dfa3;
+      }
+      @media (max-width: 850px) {
+        .convert-grid {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
     <script src="js/page-transitions.js?v=2" defer></script>
   </head>
   <body>
     <header>
       <a class="logo" href="index.html"
-        ><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo"
-      /></a>
+        ><picture
+          ><source media="(max-width: 560px)" srcset="assets/bloxdmaker-icon.svg"
+          /><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo" /></picture
+      ></a>
       <nav>
         <a href="index.html"><i class="fa-solid fa-house"></i> Home</a
         ><a href="tpackmaker.html"
@@ -330,32 +606,41 @@
         <div>
           <h1><i class="fa-solid fa-film"></i> Animation Maker</h1>
           <p>
-            Animate the bundled Blockbench Steve model and export keyframes in
-            Bloxd's AnimationSchema format.
+            Animate <code>assets/minecraft-player.glb</code> on a Blockbench-style
+            timeline and export Bloxd <code>api.animateEntity</code> code.
           </p>
+        </div>
+        <div class="actions" style="margin-top: 0">
+          <a class="button secondary" href="#timeline">
+            <i class="fa-solid fa-sliders"></i> Timeline
+          </a>
+          <a class="button" href="#convert">
+            <i class="fa-solid fa-right-left"></i> Convert JSON
+          </a>
         </div>
       </div>
       <div class="workspace">
         <section class="panel">
-          <h2>Blockbench Steve model preview</h2>
+          <h2>minecraft-player.glb 3D preview</h2>
           <p class="muted">
-            Blank, untextured 64 × 64 Steve model based on the bundled
-            Blockbench project. Move and rotate each mesh part; no uploads are
-            used.
+            Drag to orbit and scroll to zoom. The highlighted green bone matches
+            your selected track on the timeline below.
           </p>
           <p id="modelStatus" class="stat" role="status" aria-live="polite">
-            Loading the bundled Blockbench model…
+            Loading assets/minecraft-player.glb…
           </p>
-          <a class="button" href="assets/minecraft-player.glb" download>
-            <i class="fa-solid fa-download"></i> Download player model (.glb)
-          </a>
-          <a
-            class="button secondary"
-            href="assets/minecraft-player.bbmodel"
-            download
-          >
-            <i class="fa-solid fa-download"></i> Blockbench source (.bbmodel)
-          </a>
+          <div class="actions" style="margin-bottom: 12px">
+            <a class="button" href="assets/minecraft-player.glb" download>
+              <i class="fa-solid fa-download"></i> Download player model (.glb)
+            </a>
+            <a
+              class="button secondary"
+              href="assets/minecraft-player.bbmodel"
+              download
+            >
+              <i class="fa-solid fa-download"></i> Blockbench source (.bbmodel)
+            </a>
+          </div>
           <div class="canvas-wrap">
             <canvas
               id="animationCanvas"
@@ -365,51 +650,32 @@
             ></canvas>
           </div>
           <p id="frameStatus" class="stat" aria-live="polite"></p>
-          <p class="muted">
-            Drag the preview to orbit the camera; scroll to zoom.
-          </p>
-          <div class="actions">
-            <button id="playAnimation">
-              <i class="fa-solid fa-play"></i> Play</button
-            ><button id="stopAnimation" class="secondary">
-              <i class="fa-solid fa-stop"></i> Stop</button
-            ><button id="addFrame" class="secondary">
-              <i class="fa-solid fa-plus"></i> Add frame</button
-            ><button id="duplicateFrame" class="secondary">
-              <i class="fa-regular fa-copy"></i> Duplicate</button
-            ><button id="deleteFrame" class="danger">
-              <i class="fa-solid fa-trash"></i> Delete frame
-            </button>
-          </div>
           <p
             id="frameError"
             class="stat"
             role="alert"
             aria-live="assertive"
           ></p>
-          <h3>Frames</h3>
-          <div id="frameList" class="list"></div>
         </section>
         <aside class="panel">
           <h2>Animation settings</h2>
           <label for="animationName">Export file name</label
-          ><input id="animationName" value="my_animation" /><label for="fps"
-            >Frames per second</label
-          ><input id="fps" type="number" min="1" max="60" value="8" />
+          ><input id="animationName" value="my_animation" />
           <label for="loopMode">Loop behavior</label>
           <select id="loopMode">
             <option value="true" selected>Loop</option>
             <option value="false">Play once</option>
             <option value="hold-on-last-frame">Hold on last frame</option>
           </select>
-          <h3>Move selected mesh</h3>
-          <label for="partSelect">Minecraft model part</label>
+          <h3>Selected bone</h3>
+          <label for="partSelect">Bloxd model part</label>
           <select id="partSelect">
-            <option>Head</option>
-            <option>LeftArm</option>
-            <option>RightArm</option>
-            <option>LeftLeg</option>
-            <option>RightLeg</option>
+            <option value="Head">Head (HeadMesh)</option>
+            <option value="Body">Body (TorsoNode)</option>
+            <option value="LeftArm">LeftArm (ArmLeftMesh)</option>
+            <option value="RightArm" selected>RightArm (ArmRightMesh)</option>
+            <option value="LeftLeg">LeftLeg (LegLeftMesh)</option>
+            <option value="RightLeg">RightLeg (LegRightMesh)</option>
           </select>
           <p class="muted">Position offsets are in mesh-local model units.</p>
           <div class="axis-controls">
@@ -426,52 +692,210 @@
               ><input id="positionZ" type="number" step="0.1" value="0" />
             </div>
           </div>
-          <h3>Rotate selected mesh</h3>
+          <h3>Rotate selected bone</h3>
           <p class="muted">
-            Enter angles in degrees; exported rotations use radians.
+            Rotation values are used directly in the exported code (radians).
           </p>
           <div class="axis-controls">
             <div>
-              <label for="rotationX">X°</label
-              ><input id="rotationX" type="number" step="5" value="0" />
+              <label for="rotationX">X</label
+              ><input id="rotationX" type="number" step="0.1" value="0" />
             </div>
             <div>
-              <label for="rotationY">Y°</label
-              ><input id="rotationY" type="number" step="5" value="0" />
+              <label for="rotationY">Y</label
+              ><input id="rotationY" type="number" step="0.1" value="0" />
             </div>
             <div>
-              <label for="rotationZ">Z°</label
-              ><input id="rotationZ" type="number" step="5" value="0" />
+              <label for="rotationZ">Z</label
+              ><input id="rotationZ" type="number" step="0.1" value="0" />
             </div>
           </div>
           <div class="actions">
-            <button id="resetPart" class="secondary">Reset part</button>
-          </div>
-          <h3>Generated api.animateEntity code</h3>
-          <p class="muted">
-            Paste this JavaScript into World Code and replace
-            <code>myId</code> with the target entity ID. Keyframe points use [x,
-            y, z] arrays; rotations are radians.
-          </p>
-          <textarea
-            id="generatedCode"
-            class="code"
-            spellcheck="false"
-            readonly
-          ></textarea>
-          <div class="actions">
-            <button id="copyCode">
-              <i class="fa-regular fa-copy"></i> Copy code</button
-            ><button id="exportCode" class="secondary">
-              <i class="fa-solid fa-download"></i> Export .js
-            </button>
+            <button id="resetPart" type="button" class="secondary">Reset bone</button>
           </div>
         </aside>
       </div>
+
+      <section class="panel timeline-panel" id="timeline">
+        <div class="bb-tl-toolbar">
+          <div class="bb-tl-group">
+            <h2 style="margin: 0 8px 0 0">
+              <i class="fa-solid fa-timeline"></i> Timeline
+            </h2>
+            <button id="jumpStart" type="button" class="secondary bb-tl-btn" title="Jump to start">
+              <i class="fa-solid fa-backward-step"></i>
+            </button>
+            <button id="playAnimation" type="button" class="bb-tl-btn">
+              <i class="fa-solid fa-play"></i> Play
+            </button>
+            <button id="stopAnimation" type="button" class="secondary bb-tl-btn">
+              <i class="fa-solid fa-stop"></i> Stop
+            </button>
+            <span id="timelineTimeReadout" class="bb-tl-time">0.00s / 0.50s · tf 0.00</span>
+          </div>
+          <div class="bb-tl-group">
+            <button id="addKeyframeBtn" type="button" class="bb-tl-btn">
+              <i class="fa-solid fa-diamond"></i> + Keyframe
+            </button>
+            <button id="duplicateKeyframeBtn" type="button" class="secondary bb-tl-btn" title="Duplicate keyframe">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+            <button id="deleteKeyframeBtn" type="button" class="danger bb-tl-btn" title="Delete selected keyframe">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+            <button id="clearTimelineBtn" type="button" class="secondary bb-tl-btn" title="Clear all keyframes">
+              Clear
+            </button>
+            <label for="animDurationMs">Duration (ms)</label>
+            <input id="animDurationMs" type="number" min="50" max="60000" step="50" value="500" style="width: 76px" />
+            <label for="timelineSnap">Snap</label>
+            <select id="timelineSnap">
+              <option value="0.05" selected>0.05s</option>
+              <option value="0.1">0.1s</option>
+              <option value="0.25">0.25s</option>
+              <option value="0">Free</option>
+            </select>
+            <label for="timelineZoom">Zoom</label>
+            <input id="timelineZoom" type="range" min="180" max="900" value="480" style="width: 84px" />
+          </div>
+        </div>
+        <p class="muted" style="margin: 0 0 10px">
+          Scrub the ruler to preview <code>minecraft-player.glb</code> live. Double-click any row to add a keyframe, or drag diamond markers horizontally to retime them.
+        </p>
+        <div class="bb-tl-body">
+          <div class="bb-tl-left">
+            <div class="bb-tl-corner">Bloxd Bone</div>
+            <div id="timelineHeaders"></div>
+          </div>
+          <div class="bb-tl-scroll" id="timelineScroll">
+            <div class="bb-tl-ruler" id="timelineRuler"></div>
+            <div class="bb-tl-tracks" id="timelineTracks"></div>
+            <div class="bb-tl-playhead" id="timelinePlayhead"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top: 20px">
+        <h2 style="margin-bottom: 6px">Generated api.animateEntity code</h2>
+        <p class="muted" style="margin: 0 0 10px">
+          Paste this JavaScript into World Code and replace <code>myId</code> with
+          the target entity ID. Keyframe points match Animation Settings directly.
+        </p>
+        <textarea
+          id="generatedCode"
+          class="code"
+          spellcheck="false"
+          readonly
+        ></textarea>
+        <div class="actions">
+          <button id="copyCode" type="button">
+            <i class="fa-regular fa-copy"></i> Copy code</button
+          ><button id="exportCode" type="button" class="secondary">
+            <i class="fa-solid fa-download"></i> Export .js
+          </button>
+        </div>
+      </section>
+
+      <section class="panel convert-panel" id="convert">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+          <div>
+            <h2 style="margin: 0 0 4px">
+              <i class="fa-solid fa-right-left"></i> Blockbench JSON → Bloxd Converter
+            </h2>
+            <p class="muted" style="margin: 0">
+              Convert Blockbench Bedrock <code>.animation.json</code> or <code>.bbmodel</code> animations into ready-to-paste Bloxd <code>api.animateEntity()</code> JavaScript.
+            </p>
+          </div>
+          <div class="actions" style="margin-top: 0">
+            <button id="bbUploadBtn" type="button" class="secondary">
+              <i class="fa-solid fa-upload"></i> Upload JSON / .bbmodel
+            </button>
+            <input id="bbJsonFile" type="file" accept=".json,.bbmodel,application/json" hidden />
+            <button id="bbSampleBtn" type="button" class="secondary">
+              Load sample
+            </button>
+          </div>
+        </div>
+
+        <div class="convert-options">
+          <div>
+            <label for="bbAnimSelect">Animation in file</label>
+            <select id="bbAnimSelect"></select>
+          </div>
+          <div>
+            <label for="bbEntityId">Entity ID variable</label>
+            <input id="bbEntityId" value="myId" />
+          </div>
+          <div>
+            <label for="bbPosScale">Position scale</label>
+            <select id="bbPosScale">
+              <option value="0.0625" selected>0.0625 (Blockbench px → Bloxd)</option>
+              <option value="1">1.0 (Keep raw units)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bbArgA">Blend arg 1</label>
+            <input id="bbArgA" type="number" step="1" value="0" />
+          </div>
+          <div>
+            <label for="bbArgB">Blend arg 2</label>
+            <input id="bbArgB" type="number" step="0.1" value="1" />
+          </div>
+        </div>
+
+        <div class="convert-checks">
+          <label><input id="bbMapBones" type="checkbox" checked /> Map to Bloxd bones (<code>HeadMesh</code>, <code>TorsoNode</code>, etc.)</label>
+          <label><input id="bbDegToRad" type="checkbox" checked /> Degrees → Radians</label>
+          <label><input id="bbInvRotX" type="checkbox" /> Invert X rot</label>
+          <label><input id="bbInvRotY" type="checkbox" /> Invert Y rot</label>
+          <label><input id="bbInvRotZ" type="checkbox" /> Invert Z rot</label>
+          <label><input id="bbInvPosX" type="checkbox" /> Invert X pos</label>
+          <label><input id="bbIncludeScale" type="checkbox" /> Include scale</label>
+        </div>
+
+        <div class="convert-grid">
+          <div>
+            <label for="bbJsonInput">Blockbench animation JSON (paste or drop file)</label>
+            <textarea
+              id="bbJsonInput"
+              class="code"
+              style="min-height: 280px"
+              spellcheck="false"
+              placeholder='Paste Blockbench Bedrock .animation.json or .bbmodel JSON here...'
+            ></textarea>
+          </div>
+          <div>
+            <label for="bbJsOutput">Converted Bloxd <code>api.animateEntity()</code> JS</label>
+            <textarea
+              id="bbJsOutput"
+              class="code"
+              style="min-height: 280px"
+              spellcheck="false"
+              readonly
+            ></textarea>
+          </div>
+        </div>
+
+        <p id="bbConvertStatus" class="stat" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="bbConvertBtn" type="button">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Convert
+          </button>
+          <button id="bbSendTimelineBtn" type="button" class="secondary">
+            <i class="fa-solid fa-timeline"></i> Send to Timeline &amp; Preview
+          </button>
+          <button id="bbCopyOutputBtn" type="button" class="secondary">
+            <i class="fa-regular fa-copy"></i> Copy JS
+          </button>
+          <button id="bbExportOutputBtn" type="button" class="secondary">
+            <i class="fa-solid fa-download"></i> Download .js
+          </button>
+        </div>
+      </section>
     </main>
     <footer>
-      BloxdMaker Animation Maker · Blank Blockbench model and
-      <code>api.animateEntity</code> export.
+      BloxdMaker Animation Maker · Blockbench-style timeline for
+      <code>minecraft-player.glb</code> and <code>api.animateEntity</code> export.
       <nav class="footer-links" aria-label="Footer">
         <a href="help.html">Help</a>
         <a href="terms.html">Terms</a>
