@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="assets/bloxdmaker-icon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="apple-touch-icon" href="assets/bloxdmaker-icon.png" />
     <title>Texture Pack Maker — BloxdMaker</title>
     <link
       rel="stylesheet"
@@ -71,7 +73,7 @@
         color: white;
       }
       main {
-        max-width: 1250px;
+        max-width: 1380px;
         margin: auto;
         padding: 30px 22px 55px;
       }
@@ -301,8 +303,451 @@
         display: grid;
         gap: 4px;
       }
+      /* Blockbench-style 3-pane model workstation */
+      .bb-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #ffffff16;
+      }
+      .bb-topbar-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .bb-topbar-group select,
+      .bb-topbar-group input {
+        width: auto;
+        padding: 7px 9px;
+        font-size: 12px;
+      }
+      .bb-mode-tabs {
+        display: inline-flex;
+        background: #0d1529;
+        border: 1px solid #33415f;
+        border-radius: 9px;
+        padding: 2px;
+        gap: 2px;
+      }
+      .bb-mode-tabs button {
+        background: transparent;
+        color: #aab7d0;
+        padding: 6px 12px;
+        font-size: 12px;
+        border-radius: 7px;
+      }
+      .bb-mode-tabs button.active {
+        background: #5969db;
+        color: #ffffff;
+      }
+      .bb-workstation {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr) 295px;
+        gap: 12px;
+        align-items: start;
+      }
+      .bb-pane {
+        background: #10182b;
+        border: 1px solid #ffffff18;
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+      }
+      .bb-pane h3 {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #9eabc6;
+        margin: 14px 0 8px;
+      }
+      .bb-pane h3:first-child {
+        margin-top: 0;
+      }
+      .bb-tool-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .bb-tool-btn {
+        background: #17223b;
+        border: 1px solid #293754;
+        color: #cbd5e1;
+        padding: 8px 4px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+      }
+      .bb-tool-btn i {
+        font-size: 13px;
+      }
+      .bb-tool-btn:hover {
+        background: #233256;
+        color: #ffffff;
+      }
+      .bb-tool-btn.active {
+        background: #5969db;
+        border-color: #818cf8;
+        color: #ffffff;
+      }
+      .bb-viewport-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .bb-btn-sm {
+        padding: 6px 9px;
+        font-size: 11px;
+        border-radius: 7px;
+      }
+      .bb-btn-sm.active {
+        background: #5969db;
+        color: #ffffff;
+      }
+      .bb-viewport-wrap {
+        position: relative;
+        background: #0f1625;
+        border: 1px solid #33415f;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .bb-viewport-wrap #modelCanvas {
+        width: 100%;
+        display: block;
+        aspect-ratio: 16 / 11;
+        cursor: grab;
+        touch-action: none;
+        image-rendering: auto;
+      }
+      #modelOverlayCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        background: transparent;
+        image-rendering: auto;
+      }
+      .bb-cam-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+        align-items: center;
+      }
+      .bb-status {
+        margin-top: 8px;
+        padding: 6px 10px;
+        background: #0d1529;
+        border: 1px solid #293754;
+        border-radius: 8px;
+        font:
+          11px/1.4 ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        color: #cbd5e1;
+      }
+      .bb-uv-wrap {
+        background-color: #1e293b;
+        background-image:
+          linear-gradient(45deg, #0f172a 25%, transparent 25%),
+          linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #0f172a 75%),
+          linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+        background-size: 16px 16px;
+        background-position:
+          0 0,
+          0 8px,
+          8px -8px,
+          -8px 0;
+        border: 1px solid #33415f;
+        border-radius: 8px;
+        padding: 4px;
+      }
+      #modelUvCanvas {
+        width: 100%;
+        display: block;
+        aspect-ratio: 1 / 1;
+        cursor: crosshair;
+        touch-action: none;
+        image-rendering: pixelated;
+      }
+      .bb-swatches {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 8px;
+      }
+      .bb-swatch-btn {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        padding: 0;
+        border-radius: 5px;
+        border: 1px solid #ffffff2b;
+      }
+      .bb-vec3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .bb-vec3-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .bb-vec3-cell span {
+        font:
+          700 10px/1 ui-monospace,
+          monospace;
+        color: #9eabc6;
+      }
+      .bb-vec3-cell.axis-label-x span {
+        color: #fb7185;
+      }
+      .bb-vec3-cell.axis-label-y span {
+        color: #6ee7b7;
+      }
+      .bb-vec3-cell.axis-label-z span {
+        color: #60a5fa;
+      }
+      .bb-vec3 input {
+        padding: 5px 6px;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      .bb-nudge-row {
+        display: flex;
+        gap: 4px;
+        margin-top: 5px;
+        align-items: center;
+      }
+      .bb-nudge-row span {
+        font:
+          700 10px ui-monospace,
+          monospace;
+        width: 14px;
+      }
+      .bb-nudge-row button {
+        flex: 1;
+        padding: 4px 2px;
+        font-size: 10px;
+        background: #17223b;
+      }
+      .bb-outliner {
+        max-height: 230px;
+        overflow: auto;
+        border: 1px solid #293754;
+        border-radius: 8px;
+        background: #0d1529;
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .bb-tree-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        font-size: 12px;
+        color: #cbd5e1;
+        cursor: pointer;
+        user-select: none;
+      }
+      .bb-tree-row:hover {
+        background: #1a2642;
+      }
+      .bb-tree-row.selected {
+        background: #283a68;
+        color: #ffffff;
+        box-shadow: inset 0 0 0 1px #818cf8;
+      }
+      .bb-tree-icon {
+        font-size: 11px;
+        color: #818cf8;
+        width: 13px;
+        text-align: center;
+      }
+      .bb-cube-swatch {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        border: 1px solid #ffffff55;
+        flex-shrink: 0;
+      }
+      .bb-tree-label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bb-tree-actions {
+        display: inline-flex;
+        gap: 2px;
+      }
+      .bb-icon-btn {
+        background: transparent;
+        color: #9eabc6;
+        padding: 2px 4px;
+        font-size: 10px;
+        border-radius: 4px;
+      }
+      .bb-icon-btn:hover {
+        background: #33415f;
+        color: #ffffff;
+      }
+      .bb-icon-btn.dim {
+        opacity: 0.35;
+      }
+      .bb-icon-btn.warn {
+        color: #fbbf24;
+      }
+      .disabled-panel {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+      @media (max-width: 1120px) {
+        .bb-workstation {
+          grid-template-columns: 1fr;
+        }
+      }
+      .skybox-top-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .skybox-stage-label {
+        font-size: 12px;
+        color: #aab7d0;
+        margin: 0 0 8px;
+      }
+      #skyboxPreviewCanvas {
+        width: 100%;
+        display: block;
+        aspect-ratio: 1 / 1;
+        cursor: grab;
+        touch-action: none;
+        image-rendering: auto;
+      }
+      #skyboxPreviewCanvas:active {
+        cursor: grabbing;
+      }
+      #skyboxFaceCanvas {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        cursor: crosshair;
+        touch-action: none;
+        background-color: #f8fafc;
+        background-image:
+          linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+          linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+          linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+        background-position:
+          0 0,
+          0 10px,
+          10px -10px,
+          -10px 0;
+        background-size: 20px 20px;
+      }
+      .skybox-net {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 92px));
+        grid-template-rows: repeat(3, auto);
+        gap: 8px;
+        margin-top: 14px;
+        justify-content: start;
+      }
+      .skybox-net-cell {
+        padding: 4px;
+        background: #0d1529;
+        border: 1px solid #293754;
+        border-radius: 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px;
+        color: #cbd5e1;
+      }
+      .skybox-net-cell:hover {
+        background: #1b2847;
+        border-color: #5b6ea8;
+      }
+      .skybox-net-cell.selected {
+        border-color: #818cf8;
+        background: #202d50;
+        color: #ffffff;
+      }
+      .skybox-net-cell canvas {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        display: block;
+      }
+      .skybox-net-py {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      .skybox-net-nx {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      .skybox-net-pz {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      .skybox-net-px {
+        grid-column: 3;
+        grid-row: 2;
+      }
+      .skybox-net-nz {
+        grid-column: 4;
+        grid-row: 2;
+      }
+      .skybox-net-ny {
+        grid-column: 2;
+        grid-row: 3;
+      }
+      .skybox-color-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .skybox-checks {
+        display: flex;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .skybox-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      .skybox-check input[type="checkbox"] {
+        width: auto;
+        margin: 0;
+        accent-color: #818cf8;
+      }
       @media (max-width: 900px) {
         .model-editor {
+          grid-template-columns: 1fr;
+        }
+        .skybox-top-grid {
           grid-template-columns: 1fr;
         }
       }
@@ -395,6 +840,12 @@
         color: #eaf0ff;
         text-decoration: underline;
       }
+      @media (max-width: 560px) {
+        .logo img {
+          width: 44px;
+          height: 44px;
+        }
+      }
       @media (max-width: 850px) {
         header {
           align-items: flex-start;
@@ -408,14 +859,149 @@
           flex-direction: column;
         }
       }
+      /* BloxdHub-style Texture Pack Browser & Editor */
+      .tex-browser-panel {
+        margin-bottom: 18px;
+      }
+      .tex-browser-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .tex-tabs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .tex-tabs button {
+        background: #10192e;
+        color: #b9c6e4;
+        border: 1px solid #2b3c5f;
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+      .tex-tabs button.active {
+        background: #5969db;
+        color: #fff;
+        border-color: #818cf8;
+      }
+      .tex-badge {
+        font-size: 12px;
+        color: #69dfa3;
+        font-weight: 600;
+      }
+      .tex-catalog-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+        gap: 8px;
+        max-height: 224px;
+        overflow-y: auto;
+        padding: 4px 2px;
+      }
+      .tex-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        background: #0d1529;
+        border: 1px solid #2b3b5c;
+        border-radius: 10px;
+        padding: 8px 6px;
+        cursor: pointer;
+        color: #cbd5e1;
+      }
+      .tex-card:hover {
+        background: #1b2847;
+        border-color: #647bb0;
+      }
+      .tex-card.selected {
+        border-color: #69dfa3;
+        background: #162e3a;
+        color: #f0fff6;
+      }
+      .tex-card-thumb {
+        width: 44px;
+        height: 44px;
+        image-rendering: pixelated;
+        background: repeating-conic-gradient(#1b2438 0 25%, #111829 0 50%) 50% / 12px 12px;
+        border-radius: 5px;
+      }
+      .tex-card-name {
+        font-size: 11px;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tex-card-dot {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 99px;
+        background: #69dfa3;
+      }
+      .tex-canvas-stack {
+        position: relative;
+        width: min(100%, 256px);
+        height: 256px;
+        background: repeating-conic-gradient(#1b2438 0 25%, #111829 0 50%) 50% / 16px 16px;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid #3c4f78;
+      }
+      .tex-canvas-stack canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        background: transparent;
+      }
+      #textureGridOverlay {
+        pointer-events: none;
+      }
+      .tex-list-thumb {
+        width: 24px;
+        height: 24px;
+        image-rendering: pixelated;
+        border-radius: 4px;
+        flex: none;
+        background: #0a1020;
+      }
+      .list-item {
+        justify-content: flex-start;
+      }
+      .tex-live-wrap {
+        display: grid;
+        place-items: center;
+        background: #0d1529;
+        border: 1px solid #2e3f64;
+        border-radius: 10px;
+        padding: 10px;
+        margin-top: 8px;
+      }
+      #textureLivePreview {
+        width: 132px;
+        height: 132px;
+        image-rendering: pixelated;
+        background: transparent;
+      }
     </style>
     <script src="js/page-transitions.js?v=2" defer></script>
   </head>
   <body>
     <header>
       <a class="logo" href="index.html"
-        ><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo"
-      /></a>
+        ><picture
+          ><source media="(max-width: 560px)" srcset="assets/bloxdmaker-icon.svg"
+          /><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo" /></picture
+      ></a>
       <nav>
         <a href="index.html"><i class="fa-solid fa-house"></i> Home</a
         ><a class="active" href="tpackmaker.html"
@@ -438,148 +1024,882 @@
         </div>
       </div>
       <nav class="maker-links" aria-label="Texture maker sections">
-        <a href="#canvas">Texture canvas</a>
+        <a href="#catalog">Texture library</a>
+        <a href="#canvas">Texture editor</a>
         <a href="#model-maker">3D model maker</a>
+        <a href="#skybox-maker">Skyboxes</a>
         <a href="#pack-export">Pack export</a>
       </nav>
+      <section class="panel tex-browser-panel" id="catalog">
+        <div class="tex-browser-bar">
+          <div>
+            <h2 style="margin: 0 0 2px">
+              <i class="fa-solid fa-grid-2"></i> Bloxd Texture Library
+            </h2>
+            <span class="tex-badge" id="modifiedCountBadge">1 in pack · 0 edited</span>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+            <input
+              id="textureSearch"
+              placeholder="Search blocks, tools, items…"
+              style="width: 220px"
+            />
+            <button type="button" class="secondary" id="importTextureBtn">
+              <i class="fa-solid fa-upload"></i> Import PNG
+            </button>
+            <input
+              id="importTextureFile"
+              type="file"
+              accept="image/png,image/webp,image/jpeg"
+              hidden
+            />
+          </div>
+        </div>
+        <div class="tex-tabs" role="tablist" aria-label="Texture categories" style="margin-bottom: 10px">
+          <button type="button" class="active" data-tex-category="all">All</button>
+          <button type="button" data-tex-category="blocks">Blocks</button>
+          <button type="button" data-tex-category="tools">Tools</button>
+          <button type="button" data-tex-category="items">Items &amp; Food</button>
+          <button type="button" data-tex-category="custom">Custom</button>
+        </div>
+        <div id="textureCatalog" class="tex-catalog-grid"></div>
+      </section>
       <div class="workspace">
         <section class="panel">
           <h2 id="canvas">Texture canvas</h2>
           <div class="canvas-wrap">
-            <canvas id="textureCanvas" width="256" height="256"></canvas>
+            <div class="tex-canvas-stack">
+              <canvas id="textureCanvas" width="16" height="16"></canvas>
+              <canvas id="textureGridOverlay" width="256" height="256"></canvas>
+            </div>
           </div>
           <div class="row">
             <div>
               <label for="textureName">Texture name</label
-              ><input id="textureName" value="my-texture" maxlength="50" />
+              ><input id="textureName" value="grass_top" maxlength="50" />
             </div>
             <div>
               <label for="textureResolution">Resolution</label
               ><select id="textureResolution">
-                <option value="16">16 × 16</option>
+                <option value="16" selected>16 × 16</option>
                 <option value="32">32 × 32</option>
                 <option value="64">64 × 64</option>
                 <option value="128">128 × 128</option>
-                <option value="256" selected>256 × 256</option>
+                <option value="256">256 × 256</option>
               </select>
             </div>
           </div>
-          <h3>Textures</h3>
+          <div class="actions">
+            <button type="button" id="undoTexture" class="secondary">
+              <i class="fa-solid fa-rotate-left"></i> Undo
+            </button>
+            <button type="button" id="redoTexture" class="secondary">
+              <i class="fa-solid fa-rotate-right"></i> Redo
+            </button>
+            <button type="button" id="flipTexH" class="secondary">Flip H</button>
+            <button type="button" id="flipTexV" class="secondary">Flip V</button>
+            <button type="button" id="rotTex90" class="secondary">Rotate 90°</button>
+            <button type="button" id="noiseTex" class="secondary">Noise</button>
+            <button type="button" id="clearTexture" class="secondary">
+              <i class="fa-solid fa-eraser"></i> Clear
+            </button>
+            <button type="button" id="exportTexture">
+              <i class="fa-solid fa-download"></i> Export PNG
+            </button>
+          </div>
+          <h3>Textures in pack</h3>
           <div id="textureList" class="list" aria-label="Texture list"></div>
           <div class="actions">
-            <button id="addTexture">
-              <i class="fa-solid fa-plus"></i> New texture
+            <button type="button" id="addTexture">
+              <i class="fa-solid fa-plus"></i> New blank texture
             </button>
-            <button class="secondary" id="duplicateTexture">
+            <button type="button" class="secondary" id="duplicateTexture">
               <i class="fa-regular fa-copy"></i> Duplicate
             </button>
-            <button class="danger" id="deleteTexture">
+            <button type="button" class="danger" id="deleteTexture">
               <i class="fa-solid fa-trash"></i> Delete
             </button>
           </div>
-          <div class="actions">
-            <button id="exportTexture">
-              <i class="fa-solid fa-download"></i> Export PNG</button
-            ><button class="secondary" id="clearTexture">
-              <i class="fa-solid fa-trash"></i> Clear canvas</button
-            ><button class="secondary" id="undoTexture">
-              <i class="fa-solid fa-rotate-left"></i> Undo
-            </button>
-          </div>
-          <p class="muted">
-            Click or drag to paint. Every texture is square, with resolutions
-            from 16 × 16 to 256 × 256 pixels.
-          </p>
         </section>
         <aside class="panel">
-          <h2>Brush settings</h2>
-          <label for="textureColor">Brush colour</label
-          ><input id="textureColor" type="color" value="#4f46e5" />
-          <label for="brushSize"
-            >Brush size: <span id="brushSizeValue">1</span></label
-          ><input id="brushSize" type="range" min="1" max="12" value="1" />
+          <h2>Brush &amp; live preview</h2>
+          <div class="tex-live-wrap">
+            <canvas id="textureLivePreview" width="144" height="144"></canvas>
+          </div>
           <label for="toolMode">Tool</label
           ><select id="toolMode">
             <option value="brush">Brush</option>
+            <option value="fill">Fill bucket</option>
+            <option value="eyedropper">Eyedropper</option>
             <option value="eraser">Eraser</option>
           </select>
+          <label for="textureColor">Colour</label
+          ><input id="textureColor" type="color" value="#69dfa3" />
+          <div id="textureSwatches" class="bb-swatches" style="margin-top: 8px"></div>
+          <label for="brushSize"
+            >Brush size: <span id="brushSizeValue">1</span></label
+          ><input id="brushSize" type="range" min="1" max="12" value="1" />
+          <div class="skybox-checks" style="margin-top: 10px">
+            <label class="skybox-check" for="mirrorX">
+              <input id="mirrorX" type="checkbox" /> Mirror X
+            </label>
+            <label class="skybox-check" for="showGrid">
+              <input id="showGrid" type="checkbox" checked /> Pixel grid
+            </label>
+          </div>
           <h3>Canvas information</h3>
-          <div class="stat" id="textureInfo">256 × 256 pixels</div>
+          <div class="stat" id="textureInfo">16 × 16 pixels · block texture</div>
         </aside>
       </div>
-      <section class="panel model-panel">
-        <h2 id="model-maker">3D voxel models</h2>
-        <div class="model-editor">
-          <div class="model-main">
-            <div class="canvas-wrap model-viewport">
+      <section class="panel model-panel" id="model-maker">
+        <div class="bb-topbar">
+          <div class="bb-topbar-group">
+            <h2 style="margin: 0 8px 0 0">
+              <i class="fa-solid fa-cubes"></i> 3D model maker
+            </h2>
+            <div class="bb-mode-tabs" role="tablist" aria-label="Editor mode">
+              <button
+                type="button"
+                class="active"
+                data-model-mode="edit"
+                role="tab"
+              >
+                <i class="fa-solid fa-pen-ruler"></i> Edit
+              </button>
+              <button type="button" data-model-mode="paint" role="tab">
+                <i class="fa-solid fa-paintbrush"></i> Paint
+              </button>
+            </div>
+          </div>
+          <div class="bb-topbar-group">
+            <select id="modelSelect" aria-label="Active model"></select>
+            <input
+              id="modelName"
+              value="my-model"
+              maxlength="50"
+              aria-label="Model name"
+              style="width: 130px"
+            />
+            <button
+              type="button"
+              class="secondary bb-btn-sm"
+              id="addModel"
+              title="New model"
+            >
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <button
+              type="button"
+              class="secondary bb-btn-sm"
+              id="duplicateModel"
+              title="Duplicate model"
+            >
+              <i class="fa-regular fa-copy"></i>
+            </button>
+            <button
+              type="button"
+              class="danger bb-btn-sm"
+              id="deleteModel"
+              title="Delete model"
+            >
+              <i class="fa-solid fa-trash"></i>
+            </button>
+            <select id="modelTemplate" aria-label="Model template">
+              <option value="sword" selected>Diamond Sword</option>
+              <option value="pickaxe">Diamond Pickaxe</option>
+              <option value="apple">Apple</option>
+              <option value="potion">Heal Potion</option>
+              <option value="crate">Crate</option>
+              <option value="lamp">Lamp post</option>
+              <option value="cube">Single cube</option>
+            </select>
+            <button
+              type="button"
+              class="secondary bb-btn-sm"
+              id="loadModelTemplate"
+            >
+              Load item
+            </button>
+            <button
+              type="button"
+              class="secondary bb-btn-sm"
+              id="extrudeTextureBtn"
+              title="Extrude the Texture Canvas into a 3D Bloxd-style item"
+            >
+              <i class="fa-solid fa-layer-group"></i> Extrude canvas
+            </button>
+          </div>
+        </div>
+
+        <div class="bb-workstation">
+          <!-- Left pane: Tools, UV / Texture Atlas & Palette -->
+          <aside class="bb-pane">
+            <h3>Tools</h3>
+            <div class="bb-tool-grid">
+              <button
+                type="button"
+                class="bb-tool-btn"
+                data-model-tool="select"
+                title="Select (V)"
+              >
+                <i class="fa-solid fa-arrow-pointer"></i> Select
+              </button>
+              <button
+                type="button"
+                class="bb-tool-btn active"
+                data-model-tool="move"
+                title="Move (G)"
+              >
+                <i class="fa-solid fa-arrows-up-down-left-right"></i> Move
+              </button>
+              <button
+                type="button"
+                class="bb-tool-btn"
+                data-model-tool="resize"
+                title="Resize (S)"
+              >
+                <i class="fa-solid fa-expand"></i> Resize
+              </button>
+              <button
+                type="button"
+                class="bb-tool-btn"
+                data-model-tool="rotate"
+                title="Rotate (R)"
+              >
+                <i class="fa-solid fa-rotate"></i> Rotate
+              </button>
+              <button
+                type="button"
+                class="bb-tool-btn"
+                data-model-tool="paint"
+                title="Paint (P)"
+              >
+                <i class="fa-solid fa-paintbrush"></i> Paint
+              </button>
+              <button
+                type="button"
+                class="bb-tool-btn"
+                data-model-tool="eyedropper"
+                title="Eyedropper (E)"
+              >
+                <i class="fa-solid fa-eye-dropper"></i> Pick
+              </button>
+            </div>
+
+            <label for="modelSnap">Grid snap</label>
+            <select id="modelSnap">
+              <option value="1" selected>1 unit (Block)</option>
+              <option value="0.5">0.5 unit</option>
+              <option value="0.25">0.25 unit</option>
+              <option value="0.1">0.1 unit</option>
+              <option value="0">Free</option>
+            </select>
+
+            <h3>UV &amp; Texture Atlas</h3>
+            <div class="bb-uv-wrap">
               <canvas
-                id="modelCanvas"
-                width="720"
-                height="460"
-                aria-label="Interactive 3D voxel model editor. Drag to orbit, scroll to zoom, click to place blocks."
+                id="modelUvCanvas"
+                width="64"
+                height="64"
+                aria-label="Model UV texture canvas. Paint directly on pixels."
               ></canvas>
-              <div class="axis-gizmo" aria-hidden="true">
-                <span><i class="axis-x"></i>X · East</span>
-                <span><i class="axis-y"></i>Y · Up</span>
-                <span><i class="axis-z"></i>Z · North</span>
+            </div>
+            <label class="skybox-check" for="modelUseTexture" style="margin-top: 8px">
+              <input id="modelUseTexture" type="checkbox" /> Use UV texture atlas
+            </label>
+            <div class="actions" style="margin-top: 8px">
+              <button
+                type="button"
+                class="secondary bb-btn-sm"
+                id="useTextureCanvasForModel"
+                title="Copy Texture Canvas onto model atlas"
+              >
+                <i class="fa-solid fa-paste"></i> From canvas
+              </button>
+              <button
+                type="button"
+                class="secondary bb-btn-sm"
+                id="clearModelTexture"
+                title="Reset model atlas"
+              >
+                <i class="fa-solid fa-eraser"></i> Reset
+              </button>
+            </div>
+
+            <h3>Paint &amp; Palette</h3>
+            <div class="row">
+              <div>
+                <label for="modelPaintColor">Paint</label>
+                <input id="modelPaintColor" type="color" value="#38bdf8" />
+              </div>
+              <div>
+                <label for="modelFace">Face</label>
+                <select id="modelFace">
+                  <option value="north">North</option>
+                  <option value="east">East</option>
+                  <option value="south" selected>South</option>
+                  <option value="west">West</option>
+                  <option value="up">Up</option>
+                  <option value="down">Down</option>
+                </select>
               </div>
             </div>
+            <label for="modelPaintSize"
+              >UV brush size: <span id="modelPaintSizeValue">1</span> px</label
+            >
+            <input id="modelPaintSize" type="range" min="1" max="12" value="1" />
+            <div id="modelSwatches" class="bb-swatches"></div>
+          </aside>
+
+          <!-- Center pane: Toolbar, 3D Viewport + Gizmo Overlay, Camera presets & Exports -->
+          <div class="model-main">
+            <div class="bb-viewport-toolbar">
+              <div class="bb-topbar-group">
+                <button
+                  type="button"
+                  class="bb-btn-sm"
+                  id="addCubeBtn"
+                  title="Add cube"
+                >
+                  <i class="fa-solid fa-cube"></i> + Cube
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="addGroupBtn"
+                  title="Add bone/group folder"
+                >
+                  <i class="fa-solid fa-folder-plus"></i> + Group
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="duplicateElBtn"
+                  title="Duplicate (Ctrl+D)"
+                >
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+                <button
+                  type="button"
+                  class="danger bb-btn-sm"
+                  id="deleteElBtn"
+                  title="Delete selected (Del)"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="modelUndo"
+                  title="Undo (Ctrl+Z)"
+                >
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="modelRedo"
+                  title="Redo (Ctrl+Y)"
+                >
+                  <i class="fa-solid fa-rotate-right"></i>
+                </button>
+              </div>
+              <div class="bb-topbar-group">
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm active"
+                  id="toggleModelGrid"
+                  title="Toggle grid"
+                >
+                  <i class="fa-solid fa-border-all"></i>
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm active"
+                  id="toggleModelAxes"
+                  title="Toggle axes"
+                >
+                  <i class="fa-solid fa-compass"></i>
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="toggleModelWire"
+                  title="Toggle wireframe"
+                >
+                  <i class="fa-solid fa-draw-polygon"></i>
+                </button>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="clearModel"
+                  title="Clear all elements"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div class="bb-viewport-wrap">
+              <canvas
+                id="modelCanvas"
+                width="760"
+                height="520"
+                aria-label="Interactive Blockbench-style 3D model editor. Click cubes to select, drag axis gizmos to move, resize, or rotate, drag background to orbit, Shift+drag to pan, scroll to zoom."
+              ></canvas>
+              <canvas id="modelOverlayCanvas" width="760" height="520"></canvas>
+            </div>
+
+            <div class="bb-cam-bar">
+              <span class="muted" style="margin-right: 4px">Camera:</span>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="iso">
+                Iso
+              </button>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="front">
+                Front
+              </button>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="back">
+                Back
+              </button>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="left">
+                Left
+              </button>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="right">
+                Right
+              </button>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="top">
+                Top
+              </button>
+              <button type="button" class="secondary bb-btn-sm" data-cam-preset="bottom">
+                Bottom
+              </button>
+              <button type="button" class="secondary bb-btn-sm" id="resetModelView">
+                <i class="fa-solid fa-camera-rotate"></i> Reset
+              </button>
+            </div>
+
+            <div class="bb-status" id="modelStatusBar">
+              EDIT · MOVE · Ready
+            </div>
+
             <div class="viewport-tools">
-              <button id="exportModel" disabled>
+              <button type="button" id="exportModel">
                 <i class="fa-solid fa-download"></i> Export .glb
               </button>
-              <button class="secondary" id="clearModel">
-                <i class="fa-solid fa-trash"></i> Clear model
+              <button type="button" class="secondary" id="exportBbmodel">
+                <i class="fa-solid fa-cubes"></i> Export .bbmodel
               </button>
-              <button class="secondary" id="resetModelView">
+              <button type="button" class="secondary" id="exportBedrockGeo">
+                <i class="fa-solid fa-code"></i> Export .geo.json
+              </button>
+              <button type="button" class="secondary" id="importBbmodelBtn">
+                <i class="fa-solid fa-file-import"></i> Import .bbmodel
+              </button>
+              <input
+                id="importBbmodelInput"
+                type="file"
+                accept=".bbmodel,.json"
+                hidden
+              />
+            </div>
+            <div class="stat" id="modelInfo" role="status"></div>
+            <p class="muted" style="margin-top: 6px">
+              Shortcuts: <b>V</b> Select · <b>G</b> Move · <b>S</b> Resize ·
+              <b>R</b> Rotate · <b>P</b> Paint · <b>E</b> Pick · <b>Ctrl+D</b>
+              Duplicate · <b>Ctrl+Z/Y</b> Undo/Redo · <b>Del</b> Delete. Drag
+              empty space to orbit, <b>Shift+drag</b> or right-drag to pan,
+              scroll to zoom.
+            </p>
+          </div>
+
+          <!-- Right pane: Blockbench Transform Inspector & Hierarchical Outliner -->
+          <aside class="bb-pane">
+            <h3>Transform</h3>
+            <div id="modelInspectorBody">
+              <label for="elName" style="margin-top: 4px">Name</label>
+              <input id="elName" maxlength="50" />
+
+              <label for="elParent">Parent group</label>
+              <select id="elParent"></select>
+
+              <div data-element-only>
+                <label>From (min corner)</label>
+                <div class="bb-vec3">
+                  <div class="bb-vec3-cell axis-label-x">
+                    <span>X</span>
+                    <input id="elFromX" type="number" step="0.5" />
+                  </div>
+                  <div class="bb-vec3-cell axis-label-y">
+                    <span>Y</span>
+                    <input id="elFromY" type="number" step="0.5" />
+                  </div>
+                  <div class="bb-vec3-cell axis-label-z">
+                    <span>Z</span>
+                    <input id="elFromZ" type="number" step="0.5" />
+                  </div>
+                </div>
+
+                <label>To (max corner)</label>
+                <div class="bb-vec3">
+                  <div class="bb-vec3-cell axis-label-x">
+                    <span>X</span>
+                    <input id="elToX" type="number" step="0.5" />
+                  </div>
+                  <div class="bb-vec3-cell axis-label-y">
+                    <span>Y</span>
+                    <input id="elToY" type="number" step="0.5" />
+                  </div>
+                  <div class="bb-vec3-cell axis-label-z">
+                    <span>Z</span>
+                    <input id="elToZ" type="number" step="0.5" />
+                  </div>
+                </div>
+
+                <label>Size (W × H × D)</label>
+                <div class="bb-vec3">
+                  <div class="bb-vec3-cell axis-label-x">
+                    <span>W</span>
+                    <input id="elSizeX" type="number" step="0.5" />
+                  </div>
+                  <div class="bb-vec3-cell axis-label-y">
+                    <span>H</span>
+                    <input id="elSizeY" type="number" step="0.5" />
+                  </div>
+                  <div class="bb-vec3-cell axis-label-z">
+                    <span>D</span>
+                    <input id="elSizeZ" type="number" step="0.5" />
+                  </div>
+                </div>
+              </div>
+
+              <label>Pivot point (Origin)</label>
+              <div class="bb-vec3">
+                <div class="bb-vec3-cell axis-label-x">
+                  <span>X</span>
+                  <input id="elOriginX" type="number" step="0.5" />
+                </div>
+                <div class="bb-vec3-cell axis-label-y">
+                  <span>Y</span>
+                  <input id="elOriginY" type="number" step="0.5" />
+                </div>
+                <div class="bb-vec3-cell axis-label-z">
+                  <span>Z</span>
+                  <input id="elOriginZ" type="number" step="0.5" />
+                </div>
+              </div>
+              <div class="actions" style="margin-top: 6px" data-element-only>
+                <button
+                  type="button"
+                  class="secondary bb-btn-sm"
+                  id="centerOriginBtn"
+                >
+                  Center pivot
+                </button>
+                <button type="button" class="secondary bb-btn-sm" id="mirrorXBtn">
+                  Flip X
+                </button>
+                <button type="button" class="secondary bb-btn-sm" id="mirrorYBtn">
+                  Flip Y
+                </button>
+                <button type="button" class="secondary bb-btn-sm" id="mirrorZBtn">
+                  Flip Z
+                </button>
+              </div>
+
+              <label>Rotation (°)</label>
+              <div class="bb-vec3">
+                <div class="bb-vec3-cell axis-label-x">
+                  <span>X</span>
+                  <input id="elRotX" type="number" min="-180" max="180" step="2.5" />
+                </div>
+                <div class="bb-vec3-cell axis-label-y">
+                  <span>Y</span>
+                  <input id="elRotY" type="number" min="-180" max="180" step="2.5" />
+                </div>
+                <div class="bb-vec3-cell axis-label-z">
+                  <span>Z</span>
+                  <input id="elRotZ" type="number" min="-180" max="180" step="2.5" />
+                </div>
+              </div>
+              <div class="bb-nudge-row">
+                <span style="color: #fb7185">X</span>
+                <button type="button" data-rot-axis="0" data-rot-nudge="-22.5">
+                  -22.5
+                </button>
+                <button type="button" data-rot-axis="0" data-rot-nudge="0">0°</button>
+                <button type="button" data-rot-axis="0" data-rot-nudge="22.5">
+                  +22.5
+                </button>
+              </div>
+              <div class="bb-nudge-row">
+                <span style="color: #6ee7b7">Y</span>
+                <button type="button" data-rot-axis="1" data-rot-nudge="-22.5">
+                  -22.5
+                </button>
+                <button type="button" data-rot-axis="1" data-rot-nudge="0">0°</button>
+                <button type="button" data-rot-axis="1" data-rot-nudge="22.5">
+                  +22.5
+                </button>
+              </div>
+              <div class="bb-nudge-row">
+                <span style="color: #60a5fa">Z</span>
+                <button type="button" data-rot-axis="2" data-rot-nudge="-22.5">
+                  -22.5
+                </button>
+                <button type="button" data-rot-axis="2" data-rot-nudge="0">0°</button>
+                <button type="button" data-rot-axis="2" data-rot-nudge="22.5">
+                  +22.5
+                </button>
+              </div>
+
+              <div data-element-only>
+                <div class="row">
+                  <div>
+                    <label for="elInflate">Inflate</label>
+                    <input
+                      id="elInflate"
+                      type="number"
+                      min="-8"
+                      max="8"
+                      step="0.1"
+                    />
+                  </div>
+                  <div>
+                    <label for="elColor">Face colour</label>
+                    <input id="elColor" type="color" value="#6366f1" />
+                  </div>
+                </div>
+                <div class="actions" style="margin-top: 6px">
+                  <button
+                    type="button"
+                    class="secondary bb-btn-sm"
+                    id="applyColorAllFaces"
+                  >
+                    Apply colour to all 6 faces
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <h3>Outliner</h3>
+            <div
+              id="modelOutliner"
+              class="bb-outliner"
+              aria-label="Model outliner hierarchy"
+            ></div>
+          </aside>
+        </div>
+      </section>
+      <section class="panel model-panel" id="skybox-maker">
+        <h2>Skyboxes</h2>
+        <div class="model-editor">
+          <div class="model-main">
+            <div class="skybox-top-grid">
+              <div>
+                <p class="skybox-stage-label">360° preview · drag to look</p>
+                <div class="canvas-wrap model-viewport">
+                  <canvas
+                    id="skyboxPreviewCanvas"
+                    width="360"
+                    height="360"
+                    aria-label="Interactive 360 degree skybox cubemap preview. Drag to look around, scroll to zoom."
+                  ></canvas>
+                </div>
+              </div>
+              <div>
+                <p class="skybox-stage-label">Selected face painter</p>
+                <div class="canvas-wrap model-viewport">
+                  <canvas
+                    id="skyboxFaceCanvas"
+                    width="64"
+                    height="64"
+                    aria-label="Skybox face pixel editor. Click or drag to paint the selected cube face."
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="skybox-net" aria-label="Skybox cubemap net">
+              <button
+                type="button"
+                class="skybox-net-cell skybox-net-py"
+                data-skybox-face="py"
+              >
+                <canvas width="64" height="64"></canvas>
+                <span>Top (+Y)</span>
+              </button>
+              <button
+                type="button"
+                class="skybox-net-cell skybox-net-nx"
+                data-skybox-face="nx"
+              >
+                <canvas width="64" height="64"></canvas>
+                <span>Left (-X)</span>
+              </button>
+              <button
+                type="button"
+                class="skybox-net-cell skybox-net-pz selected"
+                data-skybox-face="pz"
+              >
+                <canvas width="64" height="64"></canvas>
+                <span>Front (+Z)</span>
+              </button>
+              <button
+                type="button"
+                class="skybox-net-cell skybox-net-px"
+                data-skybox-face="px"
+              >
+                <canvas width="64" height="64"></canvas>
+                <span>Right (+X)</span>
+              </button>
+              <button
+                type="button"
+                class="skybox-net-cell skybox-net-nz"
+                data-skybox-face="nz"
+              >
+                <canvas width="64" height="64"></canvas>
+                <span>Back (-Z)</span>
+              </button>
+              <button
+                type="button"
+                class="skybox-net-cell skybox-net-ny"
+                data-skybox-face="ny"
+              >
+                <canvas width="64" height="64"></canvas>
+                <span>Bottom (-Y)</span>
+              </button>
+            </div>
+            <div class="viewport-tools">
+              <button id="exportSkyboxFace">
+                <i class="fa-solid fa-download"></i> Export face PNG
+              </button>
+              <button class="secondary" id="exportSkyboxNet">
+                <i class="fa-solid fa-table-cells-large"></i> Export net PNG
+              </button>
+              <button class="secondary" id="exportSkyboxAll">
+                <i class="fa-solid fa-images"></i> Export all 6 faces
+              </button>
+              <button class="secondary" id="resetSkyboxView">
                 <i class="fa-solid fa-camera-rotate"></i> Reset view
               </button>
             </div>
+            <div class="viewport-tools">
+              <button class="secondary" id="undoSkyboxFace">
+                <i class="fa-solid fa-rotate-left"></i> Undo face
+              </button>
+              <button class="secondary" id="clearSkyboxFace">
+                <i class="fa-solid fa-trash"></i> Clear face
+              </button>
+              <button class="secondary" id="copyTextureToSkybox">
+                <i class="fa-solid fa-paste"></i> Use active texture on face
+              </button>
+            </div>
             <p class="muted">
-              Drag to orbit · Scroll to zoom · Click the grid to place · Choose
-              Erase, then click a block to remove it.
+              Click any face in the cross net to edit it. Drag the 360° preview
+              to inspect seams across all 6 cube faces; scroll to adjust FOV.
             </p>
-            <div class="stat" id="modelInfo" role="status">0 voxels</div>
+            <div class="stat" id="skyboxInfo" role="status">
+              day-sky · Front (+Z) · 64 × 64 px per face · 6 faces
+            </div>
           </div>
           <aside class="model-sidebar">
-            <h3>Outliner · models</h3>
-            <div id="modelList" class="list" aria-label="Model list"></div>
+            <h3>Outliner · skyboxes</h3>
+            <div id="skyboxList" class="list" aria-label="Skybox list"></div>
             <div class="actions">
-              <button id="addModel">
+              <button id="addSkybox">
                 <i class="fa-solid fa-plus"></i> New
               </button>
-              <button class="secondary" id="duplicateModel">
+              <button class="secondary" id="duplicateSkybox">
                 <i class="fa-regular fa-copy"></i> Duplicate
               </button>
-              <button class="danger" id="deleteModel">
+              <button class="danger" id="deleteSkybox">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
-            <h3>Selected model</h3>
-            <label for="modelName">Name</label>
-            <input id="modelName" value="my-model" maxlength="50" />
-            <h3>Block tool</h3>
-            <label for="modelColor">Block colour</label>
-            <input id="modelColor" type="color" value="#4f46e5" />
-            <label for="modelLayer">Placement layer · Y</label>
-            <input id="modelLayer" type="number" min="0" max="7" value="0" />
-            <label for="modelTool">Tool</label>
-            <select id="modelTool">
-              <option value="place">Place / recolour</option>
-              <option value="erase">Erase block</option>
+            <h3>Selected skybox</h3>
+            <label for="skyboxName">Name</label>
+            <input id="skyboxName" value="day-sky" maxlength="50" />
+            <label for="skyboxResolution">Face resolution</label>
+            <select id="skyboxResolution">
+              <option value="32">32 × 32</option>
+              <option value="64" selected>64 × 64</option>
+              <option value="128">128 × 128</option>
+              <option value="256">256 × 256</option>
             </select>
+            <label for="skyboxFace">Active face</label>
+            <select id="skyboxFace">
+              <option value="py">Top (+Y) · py</option>
+              <option value="ny">Bottom (-Y) · ny</option>
+              <option value="pz" selected>Front (+Z) · pz</option>
+              <option value="nz">Back (-Z) · nz</option>
+              <option value="nx">Left (-X) · nx</option>
+              <option value="px">Right (+X) · px</option>
+            </select>
+            <h3>Face paint tool</h3>
+            <label for="skyboxColor">Paint colour</label>
+            <input id="skyboxColor" type="color" value="#f8fafc" />
+            <label for="skyboxBrushSize"
+              >Brush size: <span id="skyboxBrushSizeValue">2</span></label
+            >
+            <input id="skyboxBrushSize" type="range" min="1" max="16" value="2" />
+            <label for="skyboxTool">Tool</label>
+            <select id="skyboxTool">
+              <option value="brush">Brush</option>
+              <option value="fill">Fill</option>
+              <option value="eraser">Eraser</option>
+            </select>
+            <h3>Sky generator</h3>
+            <label for="skyboxPreset">Preset</label>
+            <select id="skyboxPreset">
+              <option value="day" selected>Day sky</option>
+              <option value="sunset">Sunset</option>
+              <option value="night">Night stars</option>
+              <option value="void">Void</option>
+              <option value="overcast">Overcast</option>
+            </select>
+            <div class="actions">
+              <button class="secondary" id="applySkyboxPreset">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Apply preset
+              </button>
+            </div>
+            <div class="skybox-color-grid">
+              <div>
+                <label for="skyboxZenith">Zenith</label>
+                <input id="skyboxZenith" type="color" value="#1d4ed8" />
+              </div>
+              <div>
+                <label for="skyboxHorizon">Horizon</label>
+                <input id="skyboxHorizon" type="color" value="#bae6fd" />
+              </div>
+              <div>
+                <label for="skyboxGround">Ground</label>
+                <input id="skyboxGround" type="color" value="#3b526b" />
+              </div>
+              <div>
+                <label for="skyboxSun">Sun / moon</label>
+                <input id="skyboxSun" type="color" value="#fef08a" />
+              </div>
+            </div>
+            <div class="skybox-checks">
+              <label class="skybox-check" for="skyboxStars">
+                <input id="skyboxStars" type="checkbox" /> Stars
+              </label>
+              <label class="skybox-check" for="skyboxClouds">
+                <input id="skyboxClouds" type="checkbox" checked /> Clouds
+              </label>
+            </div>
+            <div class="actions">
+              <button class="secondary" id="applySkyboxGradient">
+                <i class="fa-solid fa-fill-drip"></i> Generate sky
+              </button>
+            </div>
           </aside>
         </div>
       </section>
       <section class="panel model-panel" id="pack-export">
         <h2>Texture pack export</h2>
         <p class="muted">
-          Save all square textures, voxel models, and an empty CSS file into the
-          texture pack folder layout.
-        </p>
-        <p class="muted">
-          Choose a parent folder when prompted. Folder saving requires browser
-          directory access on HTTPS or localhost; no ZIP is created.
+          Save all textures, 3D models, skyboxes, custom UI CSS, and
+          <code>manifest.json</code> into a Bloxd.io texture pack folder.
         </p>
         <div class="model-fields">
           <div>
@@ -590,10 +1910,39 @@
             <label for="cssFileName">CSS filename (without extension)</label>
             <input id="cssFileName" value="styles" maxlength="50" />
           </div>
+          <div>
+            <label for="packAuthor">Author</label>
+            <input id="packAuthor" value="Creator" maxlength="40" />
+          </div>
+          <div>
+            <label for="packVersion">Version</label>
+            <input id="packVersion" value="1.0.0" maxlength="20" />
+          </div>
         </div>
+        <label for="packDescription">Pack description</label>
+        <input
+          id="packDescription"
+          value="Custom Bloxd.io texture pack built with BloxdMaker."
+          maxlength="160"
+        />
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px">
+          <label for="customCssEditor" style="margin: 0">Custom UI CSS (styles.css)</label>
+          <button type="button" class="secondary bb-btn-sm" id="insertCssPreset">
+            Insert hotbar preset
+          </button>
+        </div>
+        <textarea
+          id="customCssEditor"
+          class="code"
+          style="min-height: 110px; margin-top: 6px"
+          placeholder="/* Optional Bloxd.io UI & hotbar CSS overrides */"
+        ></textarea>
         <div class="actions">
           <button id="exportPack" disabled>
             <i class="fa-solid fa-folder"></i> Save texture pack folder
+          </button>
+          <button type="button" class="secondary" id="downloadAllTextures">
+            <i class="fa-solid fa-download"></i> Download all PNGs
           </button>
         </div>
         <div class="stat" id="packInfo" role="status">
