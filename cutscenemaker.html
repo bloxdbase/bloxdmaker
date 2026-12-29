@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="assets/bloxdmaker-icon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="apple-touch-icon" href="assets/bloxdmaker-icon.png" />
     <title>Cutscene Maker — BloxdMaker</title>
     <link
       rel="stylesheet"
@@ -278,6 +280,12 @@
         color: #eaf0ff;
         text-decoration: underline;
       }
+      @media (max-width: 560px) {
+        .logo img {
+          width: 44px;
+          height: 44px;
+        }
+      }
       @media (max-width: 850px) {
         header {
           align-items: flex-start;
@@ -293,25 +301,52 @@
       }
 
       .preview-scene {
+        position: relative;
         border-radius: 12px;
         border: 1px solid #34415d;
         background: #0a1020;
         overflow: hidden;
+        aspect-ratio: 16 / 9;
       }
-      #cameraPreview {
+      #cameraPreview,
+      #cameraOverlay {
+        position: absolute;
+        inset: 0;
         display: block;
         width: 100%;
-        height: auto;
+        height: 100%;
+        image-rendering: auto;
+        background: transparent;
+      }
+      #cameraOverlay {
+        touch-action: none;
+        cursor: grab;
+      }
+      #cameraOverlay:active {
+        cursor: grabbing;
       }
       .camera-controls {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
         flex-wrap: wrap;
       }
       .camera-controls #previewTime {
         color: #9eabc6;
         font-size: 12px;
+        margin-left: auto;
+      }
+      .check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        font-size: 13px;
+        color: #dbe4ff;
+      }
+      .check-row input[type="checkbox"] {
+        width: auto;
+        accent-color: #69dfa3;
       }
     </style>
     <script src="js/page-transitions.js?v=2" defer></script>
@@ -319,8 +354,10 @@
   <body>
     <header>
       <a class="logo" href="index.html"
-        ><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo"
-      /></a>
+        ><picture
+          ><source media="(max-width: 560px)" srcset="assets/bloxdmaker-icon.svg"
+          /><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo" /></picture
+      ></a>
       <nav>
         <a href="index.html"><i class="fa-solid fa-house"></i> Home</a
         ><a href="tpackmaker.html"
@@ -337,104 +374,174 @@
         <div>
           <h1><i class="fa-solid fa-video"></i> Cutscene Maker</h1>
           <p>
-            Plan a Bloxd <code>gameCamera</code> path and preview its camera
-            movement.
+            Preview Bloxd <code>gameCamera</code> positions and targets inside a
+            3D voxel world and copy ready-to-paste World Code.
           </p>
         </div>
       </div>
       <div class="workspace">
         <section class="panel">
-          <h2 id="gamecamera-preview">gameCamera path preview</h2>
+          <h2 id="gamecamera-preview">3D world camera preview</h2>
           <div class="preview-scene">
             <canvas
               id="cameraPreview"
               width="720"
-              height="360"
-              aria-label="Animated diagram preview of the gameCamera path"
+              height="405"
+              aria-label="3D voxel world preview for gameCamera"
             ></canvas>
+            <canvas id="cameraOverlay" width="720" height="405"></canvas>
           </div>
           <div class="actions camera-controls">
-            <button id="playPreview">
+            <button id="viewWorld" type="button">
+              <i class="fa-solid fa-cube"></i> World view
+            </button>
+            <button id="viewPov" type="button" class="secondary">
+              <i class="fa-solid fa-video"></i> Camera POV
+            </button>
+            <button id="resetView" type="button" class="secondary">
+              <i class="fa-solid fa-rotate-left"></i> Reset view
+            </button>
+            <button id="playPreview" type="button">
               <i class="fa-solid fa-play"></i> Play camera preview
             </button>
-            <span id="previewTime" role="status">0.0 / 8.0 seconds</span>
+            <span id="previewTime" role="status">Live follow camera preview</span>
           </div>
-          <h3>Cutscene timeline</h3>
-          <div id="cutsceneTimeline" class="timeline"></div>
-          <div class="actions">
-            <button id="addKeyframe">
-              <i class="fa-solid fa-plus"></i> Add keyframe</button
-            ><button id="deleteKeyframe" class="danger">
-              <i class="fa-solid fa-trash"></i> Delete keyframe
-            </button>
+          <p id="previewHint" class="muted">
+            Drag to orbit the 3D world; scroll to zoom. Switch to Camera POV to
+            look through the game camera.
+          </p>
+          <div id="pathTimelineWrap" hidden>
+            <h3>Cutscene timeline</h3>
+            <div id="cutsceneTimeline" class="timeline"></div>
+            <div class="actions">
+              <button id="addKeyframe" type="button">
+                <i class="fa-solid fa-plus"></i> Add keyframe</button
+              ><button id="deleteKeyframe" type="button" class="danger">
+                <i class="fa-solid fa-trash"></i> Delete keyframe
+              </button>
+            </div>
           </div>
-          <h3>Generated cutscene data</h3>
+          <h3>Generated gameCamera code</h3>
           <textarea
             id="cutsceneCode"
             class="code"
-            readonly
             spellcheck="false"
           ></textarea>
+          <p id="codeParseStatus" class="stat" role="status" aria-live="polite"></p>
           <div class="actions">
-            <button id="copyCutsceneCode">
+            <button id="copyCutsceneCode" type="button">
               <i class="fa-regular fa-copy"></i> Copy code</button
-            ><button id="exportCutsceneCode" class="secondary">
+            ><button id="exportCutsceneCode" type="button" class="secondary">
               <i class="fa-solid fa-download"></i> Export .js
             </button>
           </div>
         </section>
         <aside class="panel">
-          <h2>Selected path keyframe</h2>
-          <label for="cameraDuration">Duration (seconds)</label
-          ><input
-            id="cameraDuration"
-            type="number"
-            min="0.1"
-            max="120"
-            step="0.1"
-            value="2"
-          />
-          <h3>Camera position</h3>
-          <div class="row">
-            <div>
-              <label for="cameraX">X</label>
-              <input id="cameraX" type="number" step="0.1" value="0" />
+          <h2>gameCamera settings</h2>
+          <label for="cameraMode">Camera mode</label>
+          <select id="cameraMode">
+            <option value="follow" selected>Follow target</option>
+            <option value="path">Cutscene path</option>
+          </select>
+
+          <div id="followSettings">
+            <label for="followTargetId">Target variable / ID</label>
+            <input id="followTargetId" value="targetId" />
+            <h3>Camera offset</h3>
+            <div class="row">
+              <div>
+                <label for="offsetX">X</label>
+                <input id="offsetX" type="number" step="0.5" value="0" />
+              </div>
+              <div>
+                <label for="offsetY">Y</label>
+                <input id="offsetY" type="number" step="0.5" value="3" />
+              </div>
+              <div>
+                <label for="offsetZ">Z</label>
+                <input id="offsetZ" type="number" step="0.5" value="-6" />
+              </div>
             </div>
-            <div>
-              <label for="cameraY">Y</label>
-              <input id="cameraY" type="number" step="0.1" value="20" />
+            <label for="offsetSpace">Offset space</label>
+            <select id="offsetSpace">
+              <option value="target" selected>target</option>
+              <option value="world">world</option>
+            </select>
+            <label class="check-row" for="avoidTerrain">
+              <input id="avoidTerrain" type="checkbox" checked />
+              avoidTerrain
+            </label>
+            <h3>Preview target position in world</h3>
+            <div class="row">
+              <div>
+                <label for="followTargetX">X</label>
+                <input id="followTargetX" type="number" step="0.5" value="0" />
+              </div>
+              <div>
+                <label for="followTargetY">Y</label>
+                <input id="followTargetY" type="number" step="0.5" value="0" />
+              </div>
+              <div>
+                <label for="followTargetZ">Z</label>
+                <input id="followTargetZ" type="number" step="0.5" value="0" />
+              </div>
             </div>
-            <div>
-              <label for="cameraZ">Z</label>
-              <input id="cameraZ" type="number" step="0.1" value="5" />
+            <label for="followTargetYaw">Target yaw (°)</label>
+            <input id="followTargetYaw" type="number" step="15" value="0" />
+          </div>
+
+          <div id="pathSettings" hidden>
+            <label for="cameraDuration">Duration (seconds)</label
+            ><input
+              id="cameraDuration"
+              type="number"
+              min="0.1"
+              max="120"
+              step="0.1"
+              value="4"
+            />
+            <h3>Camera position</h3>
+            <div class="row">
+              <div>
+                <label for="cameraX">X</label>
+                <input id="cameraX" type="number" step="0.5" value="0" />
+              </div>
+              <div>
+                <label for="cameraY">Y</label>
+                <input id="cameraY" type="number" step="0.5" value="8" />
+              </div>
+              <div>
+                <label for="cameraZ">Z</label>
+                <input id="cameraZ" type="number" step="0.5" value="-12" />
+              </div>
+            </div>
+            <h3>Look-at target</h3>
+            <div class="row">
+              <div>
+                <label for="lookAtX">X</label>
+                <input id="lookAtX" type="number" step="0.5" value="0" />
+              </div>
+              <div>
+                <label for="lookAtY">Y</label>
+                <input id="lookAtY" type="number" step="0.5" value="2" />
+              </div>
+              <div>
+                <label for="lookAtZ">Z</label>
+                <input id="lookAtZ" type="number" step="0.5" value="0" />
+              </div>
             </div>
           </div>
-          <h3>Look-at target</h3>
-          <div class="row">
-            <div>
-              <label for="lookAtX">X</label>
-              <input id="lookAtX" type="number" step="0.1" value="0" />
-            </div>
-            <div>
-              <label for="lookAtY">Y</label>
-              <input id="lookAtY" type="number" step="0.1" value="0" />
-            </div>
-            <div>
-              <label for="lookAtZ">Z</label>
-              <input id="lookAtZ" type="number" step="0.1" value="0" />
-            </div>
-          </div>
+
           <p class="muted">
-            Each path keyframe sets a duration, camera position, and look-at
-            target. The diagram previews the camera path; it does not control a
-            live Bloxd game.
+            Adjust target position, offset, or keyframes to see the camera rig
+            and target update live in the 3D world.
           </p>
         </aside>
       </div>
     </main>
     <footer>
-      BloxdMaker Cutscene Maker · Preview is a diagram; generated code targets
-      the documented gameCamera option.
+      BloxdMaker Cutscene Maker · 3D voxel world preview and Bloxd
+      <code>gameCamera</code> generator.
       <nav class="footer-links" aria-label="Footer">
         <a href="help.html">Help</a>
         <a href="terms.html">Terms</a>
