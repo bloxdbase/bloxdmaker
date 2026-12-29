@@ -1,0 +1,6 @@
+{
+  "name": "BloxdMaker",
+  "description": "Creative tools for building Bloxd.io textures, models, animations, and cutscenes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
