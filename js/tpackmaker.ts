@@ -1,9 +1,22 @@
 import { safeFilename } from "./app.js";
+import { createModelMaker, type ModelMakerApi } from "./modelmaker.js";
+import { createSkyboxMaker, type SkyboxApi } from "./skyboxmaker.js";
+import { initBmAi } from "./bmai.js";
+import {
+  BLOXD_TEXTURE_CATALOG,
+  renderCatalogImageData,
+  type CatalogTexture,
+  type TextureCategory,
+} from "./tpackcatalog.js";
 
 interface TextureAsset {
   name: string;
   resolution: number;
   imageData: ImageData;
+  category: TextureCategory | "custom";
+  previewKind: "block" | "item";
+  catalogId?: string;
+  modified?: boolean;
 }
 
 export interface TPackApi {
@@ -12,52 +25,250 @@ export interface TPackApi {
   resolution: number;
   color: string;
   brushSize: number;
-  tool: "brush" | "eraser";
+  tool: "brush" | "fill" | "eraser" | "eyedropper";
   setResolution(size: number): void;
   paint(event: PointerEvent): void;
   clearTexture(): void;
   undo(): void;
+  redo(): void;
   exportTexture(): void;
   renderInfo(): void;
 }
 
+const SWATCHES = [
+  "#000000", "#ffffff", "#e2e8f0", "#64748b",
+  "#4ea843", "#69dfa3", "#3fefc9", "#25abc1",
+  "#38bdf8", "#4f46e5", "#e62b2f", "#f97316",
+  "#facc15", "#a16207", "#7c5a37", "#df5490",
+];
+
 const canvas = document.querySelector<HTMLCanvasElement>("#textureCanvas")!;
 const context = canvas.getContext("2d", { willReadFrequently: true })!;
+const gridOverlay =
+  document.querySelector<HTMLCanvasElement>("#textureGridOverlay")!;
+const gridCtx = gridOverlay.getContext("2d")!;
+const livePreviewCanvas =
+  document.querySelector<HTMLCanvasElement>("#textureLivePreview")!;
+const livePreviewCtx = livePreviewCanvas.getContext("2d")!;
 const resolutionInput =
   document.querySelector<HTMLSelectElement>("#textureResolution")!;
 const colorInput = document.querySelector<HTMLInputElement>("#textureColor")!;
 const brushInput = document.querySelector<HTMLInputElement>("#brushSize")!;
 const brushSizeValue = document.querySelector<HTMLElement>("#brushSizeValue")!;
 const toolInput = document.querySelector<HTMLSelectElement>("#toolMode")!;
+const mirrorXInput = document.querySelector<HTMLInputElement>("#mirrorX")!;
+const showGridInput = document.querySelector<HTMLInputElement>("#showGrid")!;
 const nameInput = document.querySelector<HTMLInputElement>("#textureName")!;
 const info = document.querySelector<HTMLElement>("#textureInfo")!;
 const textureList = document.querySelector<HTMLElement>("#textureList")!;
 const deleteTextureButton =
   document.querySelector<HTMLButtonElement>("#deleteTexture")!;
+const catalogGrid = document.querySelector<HTMLElement>("#textureCatalog")!;
+const searchInput =
+  document.querySelector<HTMLInputElement>("#textureSearch")!;
+const categoryButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-tex-category]"),
+);
+const swatchContainer = document.querySelector<HTMLElement>("#textureSwatches")!;
+const importFileInput =
+  document.querySelector<HTMLInputElement>("#importTextureFile")!;
+const packAuthorInput =
+  document.querySelector<HTMLInputElement>("#packAuthor")!;
+const packVersionInput =
+  document.querySelector<HTMLInputElement>("#packVersion")!;
+const packDescInput =
+  document.querySelector<HTMLInputElement>("#packDescription")!;
+const customCssInput =
+  document.querySelector<HTMLTextAreaElement>("#customCssEditor")!;
+const modifiedCountBadge =
+  document.querySelector<HTMLElement>("#modifiedCountBadge")!;
+
 const textureAssets: TextureAsset[] = [];
 let selectedTextureIndex = 0;
+let activeCategory: "all" | TextureCategory | "custom" = "all";
 const undoStack: ImageData[] = [];
+const redoStack: ImageData[] = [];
 let drawing = false;
 let lastCell = "";
+
+// Seed starter catalog asset (grass_top)
+const starter = BLOXD_TEXTURE_CATALOG[0];
+canvas.width = starter.defaultResolution;
+canvas.height = starter.defaultResolution;
+context.imageSmoothingEnabled = false;
+const starterData = renderCatalogImageData(starter, starter.defaultResolution);
+context.putImageData(starterData, 0, 0);
+textureAssets.push({
+  name: starter.name,
+  resolution: starter.defaultResolution,
+  imageData: starterData,
+  category: starter.category,
+  previewKind: starter.previewKind,
+  catalogId: starter.id,
+  modified: false,
+});
+
+function rgbToHex(r: number, g: number, b: number): string {
+  return (
+    "#" +
+    [r, g, b]
+      .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+function hexToRgba(hex: string): [number, number, number, number] {
+  const clean = hex.replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.padEnd(6, "0");
+  return [
+    parseInt(full.slice(0, 2), 16) || 0,
+    parseInt(full.slice(2, 4), 16) || 0,
+    parseInt(full.slice(4, 6), 16) || 0,
+    255,
+  ];
+}
+
+function floodFill(startX: number, startY: number, fillColor: string): void {
+  const w = canvas.width;
+  const h = canvas.height;
+  if (startX < 0 || startY < 0 || startX >= w || startY >= h) return;
+  const img = context.getImageData(0, 0, w, h);
+  const data = img.data;
+  const idx = (startY * w + startX) * 4;
+  const target: [number, number, number, number] = [
+    data[idx],
+    data[idx + 1],
+    data[idx + 2],
+    data[idx + 3],
+  ];
+  const rep = hexToRgba(fillColor);
+  if (
+    target[0] === rep[0] &&
+    target[1] === rep[1] &&
+    target[2] === rep[2] &&
+    target[3] === rep[3]
+  ) {
+    return;
+  }
+  const stack: [number, number][] = [[startX, startY]];
+  const match = (i: number): boolean =>
+    data[i] === target[0] &&
+    data[i + 1] === target[1] &&
+    data[i + 2] === target[2] &&
+    data[i + 3] === target[3];
+  while (stack.length > 0) {
+    const [x, y] = stack.pop()!;
+    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const i = (y * w + x) * 4;
+    if (!match(i)) continue;
+    data[i] = rep[0];
+    data[i + 1] = rep[1];
+    data[i + 2] = rep[2];
+    data[i + 3] = rep[3];
+    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  context.putImageData(img, 0, 0);
+}
+
+function drawGridOverlay(): void {
+  const size = 256;
+  if (gridOverlay.width !== size || gridOverlay.height !== size) {
+    gridOverlay.width = size;
+    gridOverlay.height = size;
+  }
+  gridCtx.clearRect(0, 0, size, size);
+  if (!showGridInput.checked || canvas.width > 64) return;
+  const step = size / canvas.width;
+  gridCtx.strokeStyle = "#ffffff26";
+  gridCtx.lineWidth = 1;
+  gridCtx.beginPath();
+  for (let i = 1; i < canvas.width; i++) {
+    const pos = Math.round(i * step) + 0.5;
+    gridCtx.moveTo(pos, 0);
+    gridCtx.lineTo(pos, size);
+    gridCtx.moveTo(0, pos);
+    gridCtx.lineTo(size, pos);
+  }
+  gridCtx.stroke();
+}
+
+function renderLivePreview(): void {
+  const w = livePreviewCanvas.width;
+  const h = livePreviewCanvas.height;
+  livePreviewCtx.clearRect(0, 0, w, h);
+  livePreviewCtx.imageSmoothingEnabled = false;
+  const active = textureAssets[selectedTextureIndex];
+  const kind = active?.previewKind ?? "block";
+
+  if (kind === "item") {
+    const pad = 16;
+    livePreviewCtx.drawImage(canvas, pad, pad, w - pad * 2, h - pad * 2);
+    return;
+  }
+
+  // Crisp isometric 3D block preview using active texture
+  const cx = w / 2;
+  const cy = h / 2 + 4;
+  const half = Math.min(w, h) * 0.34;
+  const isoY = half * 0.52;
+
+  const drawFace = (
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+    shade: number,
+  ): void => {
+    livePreviewCtx.save();
+    livePreviewCtx.setTransform(a, b, c, d, e, f);
+    livePreviewCtx.drawImage(canvas, 0, 0, 1, 1);
+    if (shade > 0) {
+      livePreviewCtx.fillStyle = `rgba(0,0,0,${shade})`;
+      livePreviewCtx.fillRect(0, 0, 1, 1);
+    }
+    livePreviewCtx.restore();
+  };
+
+  // Top face
+  drawFace(half, -isoY, -half, -isoY, cx, cy, 0);
+  // Left face
+  drawFace(half, isoY, 0, half * 1.05, cx - half, cy - isoY, 0.16);
+  // Right face
+  drawFace(half, -isoY, 0, half * 1.05, cx, cy, 0.34);
+}
 
 const api: TPackApi = {
   canvas,
   context,
-  resolution: 256,
+  resolution: starter.defaultResolution,
   color: colorInput.value,
   brushSize: 1,
   tool: "brush",
   setResolution(size) {
+    saveCurrentTexture();
+    const tmp = document.createElement("canvas");
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    tmp.getContext("2d")!.drawImage(canvas, 0, 0);
     this.resolution = size;
     canvas.width = size;
     canvas.height = size;
     context.imageSmoothingEnabled = false;
+    context.clearRect(0, 0, size, size);
+    context.drawImage(tmp, 0, 0, size, size);
     undoStack.length = 0;
-    const currentTexture = textureAssets[selectedTextureIndex];
-    if (currentTexture) {
-      currentTexture.resolution = size;
-      currentTexture.imageData = context.getImageData(0, 0, size, size);
-    }
+    redoStack.length = 0;
+    saveCurrentTexture();
+    drawGridOverlay();
+    renderLivePreview();
     this.renderInfo();
     renderTextureList();
   },
@@ -69,29 +280,69 @@ const api: TPackApi = {
     const y = Math.floor(
       ((event.clientY - rect.top) / rect.height) * canvas.height,
     );
+    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return;
+
+    if (this.tool === "eyedropper") {
+      const px = context.getImageData(x, y, 1, 1).data;
+      if (px[3] > 0) {
+        const hex = rgbToHex(px[0], px[1], px[2]);
+        this.color = hex;
+        colorInput.value = hex;
+      }
+      return;
+    }
+
+    if (this.tool === "fill") {
+      floodFill(x, y, this.color);
+      markModified();
+      renderLivePreview();
+      return;
+    }
+
     const cell = `${x}:${y}`;
     if (cell === lastCell) return;
     lastCell = cell;
     const size = this.brushSize;
     const left = x - Math.floor(size / 2);
     const top = y - Math.floor(size / 2);
-    if (this.tool === "eraser") {
-      context.clearRect(left, top, size, size);
-    } else {
-      context.fillStyle = this.color;
-      context.fillRect(left, top, size, size);
+    const drawAt = (lx: number): void => {
+      if (this.tool === "eraser") {
+        context.clearRect(lx, top, size, size);
+      } else {
+        context.fillStyle = this.color;
+        context.fillRect(lx, top, size, size);
+      }
+    };
+    drawAt(left);
+    if (mirrorXInput.checked) {
+      drawAt(canvas.width - left - size);
     }
+    markModified();
+    renderLivePreview();
   },
   clearTexture() {
-    undoStack.push(context.getImageData(0, 0, canvas.width, canvas.height));
+    pushUndo();
     context.clearRect(0, 0, canvas.width, canvas.height);
+    markModified();
     saveCurrentTexture();
+    renderLivePreview();
   },
   undo() {
     const previous = undoStack.pop();
     if (previous) {
+      redoStack.push(context.getImageData(0, 0, canvas.width, canvas.height));
       context.putImageData(previous, 0, 0);
       saveCurrentTexture();
+      renderLivePreview();
+    }
+  },
+  redo() {
+    const next = redoStack.pop();
+    if (next) {
+      undoStack.push(context.getImageData(0, 0, canvas.width, canvas.height));
+      context.putImageData(next, 0, 0);
+      saveCurrentTexture();
+      renderLivePreview();
     }
   },
   exportTexture() {
@@ -102,15 +353,31 @@ const api: TPackApi = {
     link.click();
   },
   renderInfo() {
-    info.textContent = `${canvas.width} × ${canvas.height} pixels · square`;
+    const active = textureAssets[selectedTextureIndex];
+    const kindLabel = active?.previewKind === "item" ? "item sprite" : "block texture";
+    info.textContent = `${canvas.width} × ${canvas.height} pixels · ${kindLabel}`;
   },
 };
 
-textureAssets.push({
-  name: nameInput.value,
-  resolution: canvas.width,
-  imageData: context.getImageData(0, 0, canvas.width, canvas.height),
-});
+function pushUndo(): void {
+  undoStack.push(context.getImageData(0, 0, canvas.width, canvas.height));
+  if (undoStack.length > 40) undoStack.shift();
+  redoStack.length = 0;
+}
+
+function markModified(): void {
+  const cur = textureAssets[selectedTextureIndex];
+  if (cur && !cur.modified) {
+    cur.modified = true;
+    updateModifiedBadge();
+    renderCatalog();
+  }
+}
+
+function updateModifiedBadge(): void {
+  const count = textureAssets.filter((t) => t.modified || t.category === "custom").length;
+  modifiedCountBadge.textContent = `${textureAssets.length} in pack · ${count} edited`;
+}
 
 function uniqueAssetName(
   name: string,
@@ -147,11 +414,19 @@ function renderTextureList(): void {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `list-item${index === selectedTextureIndex ? " selected" : ""}`;
-    button.textContent = `${texture.name || "Untitled texture"} · ${texture.resolution} × ${texture.resolution}`;
+    const thumb = document.createElement("canvas");
+    thumb.width = texture.resolution;
+    thumb.height = texture.resolution;
+    thumb.className = "tex-list-thumb";
+    thumb.getContext("2d")!.putImageData(texture.imageData, 0, 0);
+    const label = document.createElement("span");
+    label.textContent = `${texture.name || "Untitled"} · ${texture.resolution}×${texture.resolution}`;
+    button.append(thumb, label);
     button.addEventListener("click", () => selectTexture(index));
     textureList.append(button);
   });
   deleteTextureButton.disabled = textureAssets.length <= 1;
+  updateModifiedBadge();
 }
 
 function loadTexture(index: number): void {
@@ -165,8 +440,12 @@ function loadTexture(index: number): void {
   resolutionInput.value = String(texture.resolution);
   api.resolution = texture.resolution;
   undoStack.length = 0;
+  redoStack.length = 0;
+  drawGridOverlay();
+  renderLivePreview();
   api.renderInfo();
   renderTextureList();
+  renderCatalog();
 }
 
 function selectTexture(index: number): void {
@@ -180,9 +459,185 @@ function selectTexture(index: number): void {
   loadTexture(index);
 }
 
+function openCatalogEntry(entry: CatalogTexture): void {
+  saveCurrentTexture();
+  const existingIdx = textureAssets.findIndex((t) => t.catalogId === entry.id);
+  if (existingIdx >= 0) {
+    loadTexture(existingIdx);
+    return;
+  }
+  const data = renderCatalogImageData(entry, entry.defaultResolution);
+  textureAssets.push({
+    name: entry.name,
+    resolution: entry.defaultResolution,
+    imageData: data,
+    category: entry.category,
+    previewKind: entry.previewKind,
+    catalogId: entry.id,
+    modified: false,
+  });
+  loadTexture(textureAssets.length - 1);
+  updatePackExportState();
+}
+
+function renderCatalog(): void {
+  const q = searchInput.value.trim().toLowerCase();
+  catalogGrid.replaceChildren();
+
+  const items: {
+    id: string;
+    name: string;
+    category: TextureCategory | "custom";
+    inPack: boolean;
+    modified: boolean;
+    selected: boolean;
+    drawThumb(c: HTMLCanvasElement): void;
+    onClick(): void;
+  }[] = [];
+
+  for (const entry of BLOXD_TEXTURE_CATALOG) {
+    if (activeCategory !== "all" && activeCategory !== entry.category) continue;
+    if (q && !entry.name.toLowerCase().includes(q)) continue;
+    const packIdx = textureAssets.findIndex((t) => t.catalogId === entry.id);
+    const packAsset = packIdx >= 0 ? textureAssets[packIdx] : null;
+    items.push({
+      id: entry.id,
+      name: entry.name,
+      category: entry.category,
+      inPack: packIdx >= 0,
+      modified: Boolean(packAsset?.modified),
+      selected: packIdx === selectedTextureIndex && packIdx >= 0,
+      drawThumb(c) {
+        const res = packAsset ? packAsset.resolution : entry.defaultResolution;
+        c.width = res;
+        c.height = res;
+        const ctx = c.getContext("2d")!;
+        ctx.imageSmoothingEnabled = false;
+        if (packAsset) ctx.putImageData(packAsset.imageData, 0, 0);
+        else entry.draw(ctx, res);
+      },
+      onClick() {
+        openCatalogEntry(entry);
+      },
+    });
+  }
+
+  if (activeCategory === "all" || activeCategory === "custom") {
+    textureAssets.forEach((asset, idx) => {
+      if (asset.catalogId) return;
+      if (q && !asset.name.toLowerCase().includes(q)) return;
+      items.push({
+        id: `custom-${idx}`,
+        name: asset.name,
+        category: "custom",
+        inPack: true,
+        modified: true,
+        selected: idx === selectedTextureIndex,
+        drawThumb(c) {
+          c.width = asset.resolution;
+          c.height = asset.resolution;
+          c.getContext("2d")!.putImageData(asset.imageData, 0, 0);
+        },
+        onClick() {
+          selectTexture(idx);
+        },
+      });
+    });
+  }
+
+  for (const item of items) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `tex-card${item.selected ? " selected" : ""}${item.modified ? " modified" : ""}`;
+    const thumb = document.createElement("canvas");
+    thumb.className = "tex-card-thumb";
+    item.drawThumb(thumb);
+    const label = document.createElement("span");
+    label.className = "tex-card-name";
+    label.textContent = item.name;
+    card.append(thumb, label);
+    if (item.modified) {
+      const badge = document.createElement("span");
+      badge.className = "tex-card-dot";
+      badge.title = "Edited in pack";
+      card.append(badge);
+    }
+    card.addEventListener("click", item.onClick);
+    catalogGrid.append(card);
+  }
+}
+
+function renderSwatches(): void {
+  swatchContainer.replaceChildren();
+  for (const hex of SWATCHES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bb-swatch";
+    btn.style.background = hex;
+    btn.title = hex;
+    btn.addEventListener("click", () => {
+      api.color = hex;
+      colorInput.value = hex;
+      if (api.tool === "eraser") {
+        api.tool = "brush";
+        toolInput.value = "brush";
+      }
+    });
+    swatchContainer.append(btn);
+  }
+}
+
+function applyCanvasTransform(mode: "fliph" | "flipv" | "rot90" | "noise"): void {
+  pushUndo();
+  const w = canvas.width;
+  const h = canvas.height;
+  if (mode === "noise") {
+    const img = context.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 20) continue;
+      const delta = Math.round((Math.random() - 0.5) * 24);
+      d[i] = Math.max(0, Math.min(255, d[i] + delta));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + delta));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + delta));
+    }
+    context.putImageData(img, 0, 0);
+  } else {
+    const tmp = document.createElement("canvas");
+    tmp.width = w;
+    tmp.height = h;
+    tmp.getContext("2d")!.drawImage(canvas, 0, 0);
+    context.clearRect(0, 0, w, h);
+    context.save();
+    if (mode === "fliph") {
+      context.translate(w, 0);
+      context.scale(-1, 1);
+    } else if (mode === "flipv") {
+      context.translate(0, h);
+      context.scale(1, -1);
+    } else if (mode === "rot90") {
+      context.translate(w / 2, h / 2);
+      context.rotate(Math.PI / 2);
+      context.translate(-w / 2, -h / 2);
+    }
+    context.drawImage(tmp, 0, 0);
+    context.restore();
+  }
+  markModified();
+  saveCurrentTexture();
+  renderLivePreview();
+}
+
 function makeBlankTexture(name: string, resolution: number): TextureAsset {
   const imageData = context.createImageData(resolution, resolution);
-  return { name, resolution, imageData };
+  return {
+    name,
+    resolution,
+    imageData,
+    category: "custom",
+    previewKind: "item",
+    modified: true,
+  };
 }
 
 function addTexture(duplicate: boolean): void {
@@ -197,9 +652,13 @@ function addTexture(duplicate: boolean): void {
     "texture",
   );
   const newTexture = makeBlankTexture(name, currentTexture.resolution);
-  if (duplicate) newTexture.imageData.data.set(currentTexture.imageData.data);
+  if (duplicate) {
+    newTexture.imageData.data.set(currentTexture.imageData.data);
+    newTexture.previewKind = currentTexture.previewKind;
+  }
   textureAssets.push(newTexture);
   loadTexture(textureAssets.length - 1);
+  updatePackExportState();
 }
 
 function deleteTexture(): void {
@@ -211,23 +670,33 @@ function deleteTexture(): void {
     textureAssets.length - 1,
   );
   loadTexture(selectedTextureIndex);
+  updatePackExportState();
 }
 
+// Init UI
+renderSwatches();
+resolutionInput.value = String(starter.defaultResolution);
+drawGridOverlay();
+renderLivePreview();
 renderTextureList();
+renderCatalog();
+api.renderInfo();
+
 canvas.addEventListener("pointerdown", (event) => {
-  undoStack.push(context.getImageData(0, 0, canvas.width, canvas.height));
+  if (api.tool !== "eyedropper") pushUndo();
   drawing = true;
   lastCell = "";
   canvas.setPointerCapture(event.pointerId);
   api.paint(event);
 });
 canvas.addEventListener("pointermove", (event) => {
-  if (drawing) api.paint(event);
+  if (drawing && api.tool !== "fill") api.paint(event);
 });
 canvas.addEventListener("pointerup", () => {
   drawing = false;
   lastCell = "";
   saveCurrentTexture();
+  renderTextureList();
 });
 canvas.addEventListener("pointercancel", () => {
   drawing = false;
@@ -242,6 +711,7 @@ nameInput.addEventListener("input", () => {
   const currentTexture = textureAssets[selectedTextureIndex];
   if (currentTexture) currentTexture.name = nameInput.value;
   renderTextureList();
+  renderCatalog();
 });
 colorInput.addEventListener("input", () => {
   api.color = colorInput.value;
@@ -253,906 +723,108 @@ brushInput.addEventListener("input", () => {
 toolInput.addEventListener("change", () => {
   api.tool = toolInput.value as TPackApi["tool"];
 });
-document
-  .querySelector("#clearTexture")!
-  .addEventListener("click", () => api.clearTexture());
-document
-  .querySelector("#undoTexture")!
-  .addEventListener("click", () => api.undo());
-document
-  .querySelector("#exportTexture")!
-  .addEventListener("click", () => api.exportTexture());
-document
-  .querySelector("#addTexture")!
-  .addEventListener("click", () => addTexture(false));
-document
-  .querySelector("#duplicateTexture")!
-  .addEventListener("click", () => addTexture(true));
+showGridInput.addEventListener("change", drawGridOverlay);
+searchInput.addEventListener("input", renderCatalog);
+categoryButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeCategory = (btn.dataset.texCategory || "all") as typeof activeCategory;
+    categoryButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    renderCatalog();
+  });
+});
+
+document.querySelector("#clearTexture")!.addEventListener("click", () => api.clearTexture());
+document.querySelector("#undoTexture")!.addEventListener("click", () => api.undo());
+document.querySelector("#redoTexture")!.addEventListener("click", () => api.redo());
+document.querySelector("#exportTexture")!.addEventListener("click", () => api.exportTexture());
+document.querySelector("#addTexture")!.addEventListener("click", () => addTexture(false));
+document.querySelector("#duplicateTexture")!.addEventListener("click", () => addTexture(true));
 deleteTextureButton.addEventListener("click", deleteTexture);
-api.renderInfo();
+document.querySelector("#flipTexH")!.addEventListener("click", () => applyCanvasTransform("fliph"));
+document.querySelector("#flipTexV")!.addEventListener("click", () => applyCanvasTransform("flipv"));
+document.querySelector("#rotTex90")!.addEventListener("click", () => applyCanvasTransform("rot90"));
+document.querySelector("#noiseTex")!.addEventListener("click", () => applyCanvasTransform("noise"));
+document.querySelector("#importTextureBtn")!.addEventListener("click", () => importFileInput.click());
+importFileInput.addEventListener("change", () => {
+  const file = importFileInput.files?.[0];
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    pushUndo();
+    const size = Math.min(256, Math.max(16, canvas.width));
+    context.clearRect(0, 0, size, size);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(img, 0, 0, size, size);
+    const baseName = file.name.replace(/\.[^.]+$/, "");
+    nameInput.value = safeFilename(baseName, "imported");
+    markModified();
+    saveCurrentTexture();
+    renderTextureList();
+    renderLivePreview();
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+  importFileInput.value = "";
+});
 
-interface Voxel {
-  x: number;
-  y: number;
-  z: number;
-  color: string;
-}
-
-interface ModelAsset {
-  name: string;
-  voxels: Map<string, Voxel>;
-}
-
-interface Face {
-  normal: [number, number, number];
-  neighbor: [number, number, number];
-  corners: [number, number, number][];
-}
-
-interface Geometry {
-  positions: number[];
-  normals: number[];
-  indices: number[];
-  min: [number, number, number];
-  max: [number, number, number];
-}
-
+// Pack export & folder writing
 interface PackWritable {
   write(data: Blob | Uint8Array): Promise<void>;
   close(): Promise<void>;
   abort(): Promise<void>;
 }
-
 interface PackFileHandle {
   createWritable(): Promise<PackWritable>;
 }
-
 interface PackDirectoryHandle {
   name: string;
-  getDirectoryHandle(
-    name: string,
-    options: { create: boolean },
-  ): Promise<PackDirectoryHandle>;
-  getFileHandle(
-    name: string,
-    options: { create: boolean },
-  ): Promise<PackFileHandle>;
+  getDirectoryHandle(name: string, options: { create: boolean }): Promise<PackDirectoryHandle>;
+  getFileHandle(name: string, options: { create: boolean }): Promise<PackFileHandle>;
 }
-
 interface FolderPickerWindow extends Window {
-  showDirectoryPicker?: (options: {
-    mode: "readwrite";
-  }) => Promise<PackDirectoryHandle>;
+  showDirectoryPicker?: (options: { mode: "readwrite" }) => Promise<PackDirectoryHandle>;
 }
 
-const modelCanvas = document.querySelector<HTMLCanvasElement>("#modelCanvas")!;
-const modelGl = modelCanvas.getContext("webgl", {
-  antialias: true,
-  alpha: false,
-});
-const modelNameInput = document.querySelector<HTMLInputElement>("#modelName")!;
-const modelColorInput =
-  document.querySelector<HTMLInputElement>("#modelColor")!;
-const modelLayerInput =
-  document.querySelector<HTMLInputElement>("#modelLayer")!;
-const modelToolInput = document.querySelector<HTMLSelectElement>("#modelTool")!;
-const modelInfo = document.querySelector<HTMLElement>("#modelInfo")!;
-const modelList = document.querySelector<HTMLElement>("#modelList")!;
-const exportModelButton =
-  document.querySelector<HTMLButtonElement>("#exportModel")!;
-const deleteModelButton =
-  document.querySelector<HTMLButtonElement>("#deleteModel")!;
 const packNameInput = document.querySelector<HTMLInputElement>("#packName")!;
-const cssFileNameInput =
-  document.querySelector<HTMLInputElement>("#cssFileName")!;
+const cssFileNameInput = document.querySelector<HTMLInputElement>("#cssFileName")!;
 const packInfo = document.querySelector<HTMLElement>("#packInfo")!;
-const exportPackButton =
-  document.querySelector<HTMLButtonElement>("#exportPack")!;
-const models: ModelAsset[] = [];
-let currentModelIndex = 0;
-let voxels = new Map<string, Voxel>();
-models.push({ name: modelNameInput.value, voxels });
-const modelGridSize = 8;
-const worldCenter = (modelGridSize - 1) / 2;
-const cameraTarget: [number, number, number] = [0, modelGridSize / 4, 0];
-let cameraAzimuth = Math.PI / 4;
-let cameraElevation = Math.PI / 5;
-let cameraDistance = 15;
-let dragStart: {
-  x: number;
-  y: number;
-  pointerX: number;
-  pointerY: number;
-} | null = null;
-let cameraMoved = false;
+const exportPackButton = document.querySelector<HTMLButtonElement>("#exportPack")!;
+const insertCssPresetBtn = document.querySelector<HTMLButtonElement>("#insertCssPreset")!;
+const downloadAllTexturesBtn = document.querySelector<HTMLButtonElement>("#downloadAllTextures")!;
 
-const cubeFaces = [
-  {
-    neighbor: [1, 0, 0],
-    shade: 0.82,
-    corners: [
-      [0.5, -0.5, -0.5],
-      [0.5, -0.5, 0.5],
-      [0.5, 0.5, 0.5],
-      [0.5, 0.5, -0.5],
-    ],
-  },
-  {
-    neighbor: [-1, 0, 0],
-    shade: 0.68,
-    corners: [
-      [-0.5, -0.5, 0.5],
-      [-0.5, -0.5, -0.5],
-      [-0.5, 0.5, -0.5],
-      [-0.5, 0.5, 0.5],
-    ],
-  },
-  {
-    neighbor: [0, 1, 0],
-    shade: 1.12,
-    corners: [
-      [-0.5, 0.5, -0.5],
-      [0.5, 0.5, -0.5],
-      [0.5, 0.5, 0.5],
-      [-0.5, 0.5, 0.5],
-    ],
-  },
-  {
-    neighbor: [0, -1, 0],
-    shade: 0.52,
-    corners: [
-      [-0.5, -0.5, 0.5],
-      [0.5, -0.5, 0.5],
-      [0.5, -0.5, -0.5],
-      [-0.5, -0.5, -0.5],
-    ],
-  },
-  {
-    neighbor: [0, 0, 1],
-    shade: 0.94,
-    corners: [
-      [-0.5, -0.5, 0.5],
-      [0.5, -0.5, 0.5],
-      [0.5, 0.5, 0.5],
-      [-0.5, 0.5, 0.5],
-    ],
-  },
-  {
-    neighbor: [0, 0, -1],
-    shade: 0.62,
-    corners: [
-      [0.5, -0.5, -0.5],
-      [-0.5, -0.5, -0.5],
-      [-0.5, 0.5, -0.5],
-      [0.5, 0.5, -0.5],
-    ],
-  },
-];
+insertCssPresetBtn.addEventListener("click", () => {
+  customCssInput.value = [
+    "/* Bloxd.io UI & Hotbar customization */",
+    ".HotBarItem {",
+    "  border-radius: 6px;",
+    "  border: 2px solid #69dfa3aa;",
+    "  background: rgba(11, 16, 32, 0.72);",
+    "}",
+    ".CrossHair {",
+    "  filter: drop-shadow(0 0 2px #3fefc9);",
+    "}",
+  ].join("\n");
+});
 
-function voxelKey(x: number, y: number, z: number): string {
-  return `${x},${y},${z}`;
-}
-
-function normalize(vector: [number, number, number]): [number, number, number] {
-  const length = Math.hypot(...vector) || 1;
-  return [vector[0] / length, vector[1] / length, vector[2] / length];
-}
-
-function subtract(
-  a: [number, number, number],
-  b: [number, number, number],
-): [number, number, number] {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function cross(
-  a: [number, number, number],
-  b: [number, number, number],
-): [number, number, number] {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function multiplyMatrices(a: Float32Array, b: Float32Array): Float32Array {
-  const result = new Float32Array(16);
-  for (let column = 0; column < 4; column++) {
-    for (let row = 0; row < 4; row++) {
-      result[column * 4 + row] =
-        a[row] * b[column * 4] +
-        a[4 + row] * b[column * 4 + 1] +
-        a[8 + row] * b[column * 4 + 2] +
-        a[12 + row] * b[column * 4 + 3];
-    }
-  }
-  return result;
-}
-
-function createViewProjection(
-  eye: [number, number, number],
-  aspect: number,
-): Float32Array {
-  const forward = normalize(subtract(cameraTarget, eye));
-  const right = normalize(cross(forward, [0, 1, 0]));
-  const up = cross(right, forward);
-  const view = new Float32Array([
-    right[0],
-    up[0],
-    -forward[0],
-    0,
-    right[1],
-    up[1],
-    -forward[1],
-    0,
-    right[2],
-    up[2],
-    -forward[2],
-    0,
-    -(right[0] * eye[0] + right[1] * eye[1] + right[2] * eye[2]),
-    -(up[0] * eye[0] + up[1] * eye[1] + up[2] * eye[2]),
-    forward[0] * eye[0] + forward[1] * eye[1] + forward[2] * eye[2],
-    1,
-  ]);
-  const f = 1 / Math.tan(Math.PI / 8);
-  const near = 0.1;
-  const far = 100;
-  const projection = new Float32Array([
-    f / aspect,
-    0,
-    0,
-    0,
-    0,
-    f,
-    0,
-    0,
-    0,
-    0,
-    (far + near) / (near - far),
-    -1,
-    0,
-    0,
-    (2 * far * near) / (near - far),
-    0,
-  ]);
-  return multiplyMatrices(projection, view);
-}
-
-function modelCamera(): {
-  eye: [number, number, number];
-  forward: [number, number, number];
-  right: [number, number, number];
-  up: [number, number, number];
-} {
-  const horizontal = Math.cos(cameraElevation) * cameraDistance;
-  const eye: [number, number, number] = [
-    cameraTarget[0] + Math.sin(cameraAzimuth) * horizontal,
-    cameraTarget[1] + Math.sin(cameraElevation) * cameraDistance,
-    cameraTarget[2] + Math.cos(cameraAzimuth) * horizontal,
-  ];
-  const forward = normalize(subtract(cameraTarget, eye));
-  const right = normalize(cross(forward, [0, 1, 0]));
-  return { eye, forward, right, up: cross(right, forward) };
-}
-
-function compileModelProgram(): WebGLProgram | null {
-  if (!modelGl) return null;
-  const vertexShader = modelGl.createShader(modelGl.VERTEX_SHADER);
-  const fragmentShader = modelGl.createShader(modelGl.FRAGMENT_SHADER);
-  if (!vertexShader || !fragmentShader) {
-    modelInfo.textContent = "Could not initialize the 3D viewport shaders.";
-    return null;
-  }
-  modelGl.shaderSource(
-    vertexShader,
-    `
-        attribute vec3 aPosition;
-        attribute vec3 aColor;
-        uniform mat4 uViewProjection;
-        varying vec3 vColor;
-        void main() {
-            gl_Position = uViewProjection * vec4(aPosition, 1.0);
-            vColor = aColor;
-        }
-    `,
-  );
-  modelGl.shaderSource(
-    fragmentShader,
-    `
-        precision mediump float;
-        varying vec3 vColor;
-        void main() {
-            gl_FragColor = vec4(vColor, 1.0);
-        }
-    `,
-  );
-  modelGl.compileShader(vertexShader);
-  modelGl.compileShader(fragmentShader);
-  if (
-    !modelGl.getShaderParameter(vertexShader, modelGl.COMPILE_STATUS) ||
-    !modelGl.getShaderParameter(fragmentShader, modelGl.COMPILE_STATUS)
-  ) {
-    modelInfo.textContent = `3D viewport shader error: ${modelGl.getShaderInfoLog(vertexShader) || modelGl.getShaderInfoLog(fragmentShader) || "unknown shader error"}`;
-    return null;
-  }
-  const program = modelGl.createProgram();
-  if (!program) {
-    modelInfo.textContent = "Could not initialize the 3D viewport program.";
-    return null;
-  }
-  modelGl.attachShader(program, vertexShader);
-  modelGl.attachShader(program, fragmentShader);
-  modelGl.linkProgram(program);
-  if (!modelGl.getProgramParameter(program, modelGl.LINK_STATUS)) {
-    modelInfo.textContent = `3D viewport link error: ${modelGl.getProgramInfoLog(program) || "unknown program error"}`;
-    return null;
-  }
-  return program;
-}
-
-const modelProgram = compileModelProgram();
-const modelVertexBuffer = modelGl?.createBuffer() ?? null;
-
-function hexToRgb(color: string, shade: number): [number, number, number] {
-  return [1, 3, 5].map((index) =>
-    Math.min(
-      1,
-      (Number.parseInt(color.slice(index, index + 2), 16) / 255) * shade,
-    ),
-  ) as [number, number, number];
-}
-
-function pushVertex(
-  vertices: number[],
-  position: [number, number, number],
-  color: [number, number, number],
-): void {
-  vertices.push(
-    position[0],
-    position[1],
-    position[2],
-    color[0],
-    color[1],
-    color[2],
-  );
-}
-
-function appendCube(
-  vertices: number[],
-  voxel: Voxel,
-  occupied: Set<string>,
-): void {
-  for (const face of cubeFaces) {
-    const [nx, ny, nz] = face.neighbor;
-    if (occupied.has(voxelKey(voxel.x + nx, voxel.y + ny, voxel.z + nz)))
-      continue;
-    const color = hexToRgb(voxel.color, face.shade);
-    const corners = face.corners as [number, number, number][];
-    const points = corners.map(([x, y, z]): [number, number, number] => [
-      voxel.x - worldCenter + x,
-      voxel.y + 0.5 + y,
-      voxel.z - worldCenter + z,
-    ]);
-    for (const index of [0, 1, 2, 0, 2, 3])
-      pushVertex(vertices, points[index], color);
-  }
-}
-
-function renderModel(): void {
-  renderModelList();
-  modelInfo.textContent = `${models[currentModelIndex].name || "Untitled model"} · ${voxels.size} voxel${voxels.size === 1 ? "" : "s"} · ${modelGridSize} × ${modelGridSize} × ${modelGridSize} grid`;
-  exportModelButton.disabled = voxels.size === 0;
-  updatePackExportState();
-  if (!modelGl || !modelProgram || !modelVertexBuffer) {
-    modelInfo.textContent =
-      "This browser could not start the WebGL 3D viewport. Try a browser with WebGL enabled.";
-    return;
-  }
-  const gl = modelGl;
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.max(1, Math.round(modelCanvas.clientWidth * pixelRatio));
-  const height = Math.max(1, Math.round(modelCanvas.clientHeight * pixelRatio));
-  if (modelCanvas.width !== width || modelCanvas.height !== height) {
-    modelCanvas.width = width;
-    modelCanvas.height = height;
-  }
-  gl.viewport(0, 0, width, height);
-  gl.clearColor(0.035, 0.055, 0.09, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
-
-  const { eye } = modelCamera();
-  const viewProjection = createViewProjection(eye, width / height);
-  gl.useProgram(modelProgram);
-  const matrixLocation = gl.getUniformLocation(modelProgram, "uViewProjection");
-  const positionLocation = gl.getAttribLocation(modelProgram, "aPosition");
-  const colorLocation = gl.getAttribLocation(modelProgram, "aColor");
-  gl.uniformMatrix4fv(matrixLocation, false, viewProjection);
-  gl.bindBuffer(gl.ARRAY_BUFFER, modelVertexBuffer);
-  gl.enableVertexAttribArray(positionLocation);
-  gl.enableVertexAttribArray(colorLocation);
-  gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 24, 0);
-  gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 24, 12);
-
-  const occupied = new Set(
-    [...voxels.values()].map((voxel) => voxelKey(voxel.x, voxel.y, voxel.z)),
-  );
-  const cubeVertices: number[] = [];
-  for (const voxel of voxels.values())
-    appendCube(cubeVertices, voxel, occupied);
-  if (cubeVertices.length) {
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array(cubeVertices),
-      gl.DYNAMIC_DRAW,
-    );
-    gl.drawArrays(gl.TRIANGLES, 0, cubeVertices.length / 6);
-  }
-
-  const gridVertices: number[] = [];
-  const layer = Math.max(
-    0,
-    Math.min(modelGridSize - 1, Number(modelLayerInput.value) || 0),
-  );
-  const gridColor: [number, number, number] = [0.2, 0.27, 0.38];
-  for (let coordinate = 0; coordinate <= modelGridSize; coordinate++) {
-    const offset = coordinate - modelGridSize / 2;
-    pushVertex(
-      gridVertices,
-      [-modelGridSize / 2, layer + 0.002, offset],
-      gridColor,
-    );
-    pushVertex(
-      gridVertices,
-      [modelGridSize / 2, layer + 0.002, offset],
-      gridColor,
-    );
-    pushVertex(
-      gridVertices,
-      [offset, layer + 0.002, -modelGridSize / 2],
-      gridColor,
-    );
-    pushVertex(
-      gridVertices,
-      [offset, layer + 0.002, modelGridSize / 2],
-      gridColor,
-    );
-  }
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array(gridVertices),
-    gl.DYNAMIC_DRAW,
-  );
-  gl.drawArrays(gl.LINES, 0, gridVertices.length / 6);
-}
-
-function renderModelList(): void {
-  modelList.replaceChildren();
-  models.forEach((model, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `list-item${index === currentModelIndex ? " selected" : ""}`;
-    button.textContent = `${model.name || "Untitled model"} · ${model.voxels.size} voxel${model.voxels.size === 1 ? "" : "s"}`;
-    button.addEventListener("click", () => selectModel(index));
-    modelList.append(button);
-  });
-  deleteModelButton.disabled = models.length <= 1;
-}
-
-function selectModel(index: number): void {
-  if (index < 0 || index >= models.length || index === currentModelIndex)
-    return;
-  currentModelIndex = index;
-  voxels = models[index].voxels;
-  modelNameInput.value = models[index].name;
-  renderModel();
-}
-
-function addModel(duplicate: boolean): void {
-  const currentModel = models[currentModelIndex];
-  const requestedName = duplicate
-    ? `${currentModel.name}-copy`
-    : `model-${models.length + 1}`;
-  const name = uniqueAssetName(
-    requestedName,
-    models.map((model) => model.name),
-    "model",
-  );
-  const nextVoxels = duplicate
-    ? new Map(
-        [...currentModel.voxels].map(([key, voxel]) => [key, { ...voxel }]),
-      )
-    : new Map<string, Voxel>();
-  models.push({ name, voxels: nextVoxels });
-  selectModel(models.length - 1);
-}
-
-function deleteCurrentModel(): void {
-  if (models.length <= 1) return;
-  models.splice(currentModelIndex, 1);
-  currentModelIndex = Math.min(currentModelIndex, models.length - 1);
-  voxels = models[currentModelIndex].voxels;
-  modelNameInput.value = models[currentModelIndex].name;
-  renderModel();
-}
+let modelApi: ModelMakerApi | null = null;
+let skyboxApi: SkyboxApi | null = null;
 
 function isPackReady(): boolean {
-  return (
-    textureAssets.length > 0 &&
-    models.length > 0 &&
-    models.every((model) => model.voxels.size > 0)
-  );
+  return textureAssets.length > 0 && Boolean(modelApi?.hasExportableModels());
 }
 
 function updatePackExportState(): void {
   exportPackButton.disabled = !isPackReady();
-  const emptyModels = models.filter((model) => model.voxels.size === 0).length;
+  const emptyModels = modelApi
+    ? modelApi.models.filter((model) => model.elements.length === 0).length
+    : 0;
+  const modelCount = modelApi ? modelApi.models.length : 0;
+  const skyboxCount = skyboxApi ? skyboxApi.skyboxes.length : 0;
   packInfo.textContent =
     emptyModels === 0
-      ? `Ready to save ${textureAssets.length} texture${textureAssets.length === 1 ? "" : "s"} and ${models.length} model${models.length === 1 ? "" : "s"}.`
-      : `Add at least one voxel to each of the ${emptyModels} empty model${emptyModels === 1 ? "" : "s"} to save the pack.`;
-}
-
-function pickVoxel(
-  origin: [number, number, number],
-  direction: [number, number, number],
-): string | null {
-  let closestDistance = Number.POSITIVE_INFINITY;
-  let closestKey: string | null = null;
-  for (const voxel of voxels.values()) {
-    const minimum = [
-      voxel.x - worldCenter - 0.5,
-      voxel.y,
-      voxel.z - worldCenter - 0.5,
-    ];
-    const maximum = [minimum[0] + 1, minimum[1] + 1, minimum[2] + 1];
-    let near = 0;
-    let far = Number.POSITIVE_INFINITY;
-    for (let axis = 0; axis < 3; axis++) {
-      if (Math.abs(direction[axis]) < 0.0001) {
-        if (origin[axis] < minimum[axis] || origin[axis] > maximum[axis]) {
-          near = Number.POSITIVE_INFINITY;
-          break;
-        }
-        continue;
-      }
-      const first = (minimum[axis] - origin[axis]) / direction[axis];
-      const second = (maximum[axis] - origin[axis]) / direction[axis];
-      near = Math.max(near, Math.min(first, second));
-      far = Math.min(far, Math.max(first, second));
-    }
-    if (near <= far && far >= 0 && near < closestDistance) {
-      closestDistance = Math.max(near, 0);
-      closestKey = voxelKey(voxel.x, voxel.y, voxel.z);
-    }
-  }
-  return closestKey;
-}
-
-function handleModelClick(event: MouseEvent): void {
-  const rect = modelCanvas.getBoundingClientRect();
-  const pointerX = (event.clientX - rect.left) / rect.width;
-  const pointerY = (event.clientY - rect.top) / rect.height;
-  const layer = Math.max(
-    0,
-    Math.min(modelGridSize - 1, Math.trunc(Number(modelLayerInput.value) || 0)),
-  );
-  const { eye, forward, right, up } = modelCamera();
-  const tangent = Math.tan(Math.PI / 8);
-  const ndcX = pointerX * 2 - 1;
-  const ndcY = 1 - pointerY * 2;
-  const aspect = rect.width / rect.height;
-  const ray = normalize([
-    forward[0] + right[0] * ndcX * aspect * tangent + up[0] * ndcY * tangent,
-    forward[1] + right[1] * ndcX * aspect * tangent + up[1] * ndcY * tangent,
-    forward[2] + right[2] * ndcX * aspect * tangent + up[2] * ndcY * tangent,
-  ]);
-  if (modelToolInput.value === "erase") {
-    const hit = pickVoxel(eye, ray);
-    if (hit) {
-      voxels.delete(hit);
-      renderModel();
-    }
-    return;
-  }
-  if (Math.abs(ray[1]) < 0.0001) return;
-  const distance = (layer - eye[1]) / ray[1];
-  if (distance <= 0) return;
-  const worldX = eye[0] + ray[0] * distance;
-  const worldZ = eye[2] + ray[2] * distance;
-  const x = Math.round(worldX + worldCenter);
-  const z = Math.round(worldZ + worldCenter);
-  if (x < 0 || x >= modelGridSize || z < 0 || z >= modelGridSize) return;
-
-  const key = voxelKey(x, layer, z);
-  voxels.set(key, { x, y: layer, z, color: modelColorInput.value });
-  renderModel();
-}
-
-function floatBytes(values: number[]): Uint8Array {
-  const bytes = new Uint8Array(values.length * 4);
-  const view = new DataView(bytes.buffer);
-  values.forEach((value, index) => view.setFloat32(index * 4, value, true));
-  return bytes;
-}
-
-function indexBytes(values: number[]): Uint8Array {
-  const bytes = new Uint8Array(values.length * 4);
-  const view = new DataView(bytes.buffer);
-  values.forEach((value, index) => view.setUint32(index * 4, value, true));
-  return bytes;
-}
-
-function colorFactor(color: string): [number, number, number, number] {
-  const channels = [1, 3, 5].map(
-    (index) => Number.parseInt(color.slice(index, index + 2), 16) / 255,
-  );
-  const linear = channels.map((value) =>
-    value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
-  );
-  return [linear[0], linear[1], linear[2], 1];
-}
-
-function createGlb(model: ModelAsset): Blob {
-  const faces: Face[] = [
-    {
-      normal: [1, 0, 0],
-      neighbor: [1, 0, 0],
-      corners: [
-        [0.5, 0.5, -0.5],
-        [0.5, 0.5, 0.5],
-        [0.5, -0.5, 0.5],
-        [0.5, -0.5, -0.5],
-      ],
-    },
-    {
-      normal: [-1, 0, 0],
-      neighbor: [-1, 0, 0],
-      corners: [
-        [-0.5, 0.5, 0.5],
-        [-0.5, 0.5, -0.5],
-        [-0.5, -0.5, -0.5],
-        [-0.5, -0.5, 0.5],
-      ],
-    },
-    {
-      normal: [0, 1, 0],
-      neighbor: [0, 1, 0],
-      corners: [
-        [-0.5, 0.5, -0.5],
-        [-0.5, 0.5, 0.5],
-        [0.5, 0.5, 0.5],
-        [0.5, 0.5, -0.5],
-      ],
-    },
-    {
-      normal: [0, -1, 0],
-      neighbor: [0, -1, 0],
-      corners: [
-        [-0.5, -0.5, 0.5],
-        [-0.5, -0.5, -0.5],
-        [0.5, -0.5, -0.5],
-        [0.5, -0.5, 0.5],
-      ],
-    },
-    {
-      normal: [0, 0, 1],
-      neighbor: [0, 0, 1],
-      corners: [
-        [-0.5, -0.5, 0.5],
-        [0.5, -0.5, 0.5],
-        [0.5, 0.5, 0.5],
-        [-0.5, 0.5, 0.5],
-      ],
-    },
-    {
-      normal: [0, 0, -1],
-      neighbor: [0, 0, -1],
-      corners: [
-        [0.5, -0.5, -0.5],
-        [-0.5, -0.5, -0.5],
-        [-0.5, 0.5, -0.5],
-        [0.5, 0.5, -0.5],
-      ],
-    },
-  ];
-  const occupied = new Set(
-    [...model.voxels.values()].map((voxel) =>
-      voxelKey(voxel.x, voxel.y, voxel.z),
-    ),
-  );
-  const geometries = new Map<string, Geometry>();
-
-  for (const voxel of model.voxels.values()) {
-    const color = voxel.color.toLowerCase();
-    let geometry = geometries.get(color);
-    if (!geometry) {
-      geometry = {
-        positions: [],
-        normals: [],
-        indices: [],
-        min: [
-          Number.POSITIVE_INFINITY,
-          Number.POSITIVE_INFINITY,
-          Number.POSITIVE_INFINITY,
-        ],
-        max: [
-          Number.NEGATIVE_INFINITY,
-          Number.NEGATIVE_INFINITY,
-          Number.NEGATIVE_INFINITY,
-        ],
-      };
-      geometries.set(color, geometry);
-    }
-
-    for (const face of faces) {
-      const neighborKey = voxelKey(
-        voxel.x + face.neighbor[0],
-        voxel.y + face.neighbor[1],
-        voxel.z + face.neighbor[2],
-      );
-      if (occupied.has(neighborKey)) continue;
-
-      const firstVertex = geometry.positions.length / 3;
-      for (const corner of face.corners) {
-        const position: [number, number, number] = [
-          voxel.x - (modelGridSize - 1) / 2 + corner[0],
-          voxel.y + 0.5 + corner[1],
-          voxel.z - (modelGridSize - 1) / 2 + corner[2],
-        ];
-        geometry.positions.push(...position);
-        geometry.normals.push(...face.normal);
-        for (let axis = 0; axis < 3; axis++) {
-          geometry.min[axis] = Math.min(geometry.min[axis], position[axis]);
-          geometry.max[axis] = Math.max(geometry.max[axis], position[axis]);
-        }
-      }
-      geometry.indices.push(
-        firstVertex,
-        firstVertex + 1,
-        firstVertex + 2,
-        firstVertex,
-        firstVertex + 2,
-        firstVertex + 3,
-      );
-    }
-  }
-
-  const bufferViews: {
-    buffer: number;
-    byteOffset: number;
-    byteLength: number;
-    target: number;
-  }[] = [];
-  const accessors: Record<string, unknown>[] = [];
-  const binaryParts: Uint8Array[] = [];
-  let byteOffset = 0;
-  function addBufferView(bytes: Uint8Array, target: number): number {
-    const padding = (4 - (byteOffset % 4)) % 4;
-    if (padding) {
-      binaryParts.push(new Uint8Array(padding));
-      byteOffset += padding;
-    }
-    const index = bufferViews.length;
-    bufferViews.push({
-      buffer: 0,
-      byteOffset,
-      byteLength: bytes.byteLength,
-      target,
-    });
-    binaryParts.push(bytes);
-    byteOffset += bytes.byteLength;
-    return index;
-  }
-  function addAccessor(
-    bufferView: number,
-    componentType: number,
-    count: number,
-    type: string,
-    bounds?: { min: number[]; max: number[] },
-  ): number {
-    const accessor: Record<string, unknown> = {
-      bufferView,
-      componentType,
-      count,
-      type,
-    };
-    if (bounds) {
-      accessor.min = bounds.min;
-      accessor.max = bounds.max;
-    }
-    accessors.push(accessor);
-    return accessors.length - 1;
-  }
-
-  const materials: Record<string, unknown>[] = [];
-  const primitives: Record<string, unknown>[] = [];
-  for (const [color, geometry] of geometries) {
-    const positionView = addBufferView(floatBytes(geometry.positions), 34962);
-    const normalView = addBufferView(floatBytes(geometry.normals), 34962);
-    const indexView = addBufferView(indexBytes(geometry.indices), 34963);
-    const positionAccessor = addAccessor(
-      positionView,
-      5126,
-      geometry.positions.length / 3,
-      "VEC3",
-      {
-        min: geometry.min,
-        max: geometry.max,
-      },
-    );
-    const normalAccessor = addAccessor(
-      normalView,
-      5126,
-      geometry.normals.length / 3,
-      "VEC3",
-    );
-    const indexAccessor = addAccessor(
-      indexView,
-      5125,
-      geometry.indices.length,
-      "SCALAR",
-    );
-    const material = materials.length;
-    materials.push({
-      pbrMetallicRoughness: {
-        baseColorFactor: colorFactor(color),
-        metallicFactor: 0,
-        roughnessFactor: 0.8,
-      },
-    });
-    primitives.push({
-      attributes: { POSITION: positionAccessor, NORMAL: normalAccessor },
-      indices: indexAccessor,
-      material,
-      mode: 4,
-    });
-  }
-
-  const binaryLength = byteOffset;
-  const binaryPaddedLength = (binaryLength + 3) & ~3;
-  const binary = new Uint8Array(binaryPaddedLength);
-  let binaryOffset = 0;
-  for (const part of binaryParts) {
-    binary.set(part, binaryOffset);
-    binaryOffset += part.byteLength;
-  }
-  const document = {
-    asset: { version: "2.0", generator: "BloxdMaker" },
-    scene: 0,
-    scenes: [{ nodes: [0] }],
-    nodes: [{ name: safeFilename(model.name, "model"), mesh: 0 }],
-    meshes: [{ primitives }],
-    materials,
-    buffers: [{ byteLength: binaryLength }],
-    bufferViews,
-    accessors,
-  };
-  const json = new TextEncoder().encode(JSON.stringify(document));
-  const jsonPaddedLength = (json.byteLength + 3) & ~3;
-  const totalLength = 12 + 8 + jsonPaddedLength + 8 + binaryPaddedLength;
-  const glb = new Uint8Array(totalLength);
-  const view = new DataView(glb.buffer);
-  view.setUint32(0, 0x46546c67, true);
-  view.setUint32(4, 2, true);
-  view.setUint32(8, totalLength, true);
-
-  let chunkOffset = 12;
-  view.setUint32(chunkOffset, jsonPaddedLength, true);
-  view.setUint32(chunkOffset + 4, 0x4e4f534a, true);
-  glb.set(json, chunkOffset + 8);
-  glb.fill(
-    0x20,
-    chunkOffset + 8 + json.byteLength,
-    chunkOffset + 8 + jsonPaddedLength,
-  );
-
-  chunkOffset += 8 + jsonPaddedLength;
-  view.setUint32(chunkOffset, binaryPaddedLength, true);
-  view.setUint32(chunkOffset + 4, 0x004e4942, true);
-  glb.set(binary, chunkOffset + 8);
-  return new Blob([glb], { type: "model/gltf-binary" });
+      ? `Ready to save ${textureAssets.length} texture${textureAssets.length === 1 ? "" : "s"}, ${modelCount} model${modelCount === 1 ? "" : "s"}, ${skyboxCount} skybox${skyboxCount === 1 ? "" : "es"}, CSS, and manifest.json.`
+      : `Add at least one cube to each of the ${emptyModels} empty model${emptyModels === 1 ? "" : "s"} to save the pack.`;
 }
 
 async function writePackFile(
@@ -1176,26 +848,39 @@ async function textureToBlob(texture: TextureAsset): Promise<Blob> {
   exportCanvas.width = texture.resolution;
   exportCanvas.height = texture.resolution;
   const exportContext = exportCanvas.getContext("2d");
-  if (!exportContext)
-    throw new Error("Could not create a canvas for a texture export.");
+  if (!exportContext) throw new Error("Could not create export canvas.");
   exportContext.putImageData(texture.imageData, 0, 0);
   return new Promise<Blob>((resolve, reject) => {
     exportCanvas.toBlob(
       (blob) =>
-        blob
-          ? resolve(blob)
-          : reject(new Error(`Could not encode ${texture.name} as PNG.`)),
+        blob ? resolve(blob) : reject(new Error(`Could not encode ${texture.name} as PNG.`)),
       "image/png",
     );
   });
 }
 
+downloadAllTexturesBtn.addEventListener("click", () => {
+  saveCurrentTexture();
+  textureAssets.forEach((tex, i) => {
+    window.setTimeout(() => {
+      const c = document.createElement("canvas");
+      c.width = tex.resolution;
+      c.height = tex.resolution;
+      c.getContext("2d")!.putImageData(tex.imageData, 0, 0);
+      const a = document.createElement("a");
+      a.download = `${safeFilename(tex.name, `texture-${i + 1}`)}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+    }, i * 160);
+  });
+});
+
 async function exportTexturePack(): Promise<void> {
-  if (!isPackReady()) return;
+  if (!isPackReady() || !modelApi || !skyboxApi) return;
   const pickerWindow = window as FolderPickerWindow;
   if (typeof pickerWindow.showDirectoryPicker !== "function") {
     packInfo.textContent =
-      "Folder saving requires a browser with directory access, such as Chrome or Edge.";
+      "Folder saving requires a browser with directory access (Chrome/Edge). Use 'Download all PNGs' above as a fallback.";
     return;
   }
 
@@ -1203,49 +888,53 @@ async function exportTexturePack(): Promise<void> {
   exportPackButton.disabled = true;
   packInfo.textContent = "Choose a parent folder for the texture pack.";
   try {
-    const parentDirectory = await pickerWindow.showDirectoryPicker({
-      mode: "readwrite",
-    });
+    const parentDirectory = await pickerWindow.showDirectoryPicker({ mode: "readwrite" });
     const packName = safeFilename(packNameInput.value, "texture-pack");
-    const packDirectory = await parentDirectory.getDirectoryHandle(packName, {
-      create: true,
-    });
-    const textureDirectory = await packDirectory.getDirectoryHandle(
-      "textures",
-      { create: true },
-    );
-    const modelDirectory = await packDirectory.getDirectoryHandle("models", {
-      create: true,
-    });
-    const cssDirectory = await packDirectory.getDirectoryHandle("css", {
-      create: true,
-    });
+    const packDirectory = await parentDirectory.getDirectoryHandle(packName, { create: true });
+    const textureDirectory = await packDirectory.getDirectoryHandle("textures", { create: true });
+    const modelDirectory = await packDirectory.getDirectoryHandle("models", { create: true });
+    const skyboxDirectory = await packDirectory.getDirectoryHandle("skyboxes", { create: true });
+    const cssDirectory = await packDirectory.getDirectoryHandle("css", { create: true });
+
     const usedTextureNames: string[] = [];
     for (const texture of textureAssets) {
-      const fileName = uniqueAssetName(
-        texture.name,
-        usedTextureNames,
-        "texture",
-      );
+      const fileName = uniqueAssetName(texture.name, usedTextureNames, "texture");
       usedTextureNames.push(fileName);
-      await writePackFile(
-        textureDirectory,
-        `${fileName}.png`,
-        await textureToBlob(texture),
-      );
+      await writePackFile(textureDirectory, `${fileName}.png`, await textureToBlob(texture));
     }
-    const usedModelNames: string[] = [];
-    for (const model of models) {
-      const fileName = uniqueAssetName(model.name, usedModelNames, "model");
-      usedModelNames.push(fileName);
-      await writePackFile(modelDirectory, `${fileName}.glb`, createGlb(model));
+    const modelFiles = await modelApi.getExportModels();
+    for (const modelFile of modelFiles) {
+      await writePackFile(modelDirectory, `${modelFile.name}.glb`, modelFile.blob);
+    }
+    const skyboxFolders = await skyboxApi.getExportFolders();
+    for (const folder of skyboxFolders) {
+      const targetDirectory = await skyboxDirectory.getDirectoryHandle(folder.folderName, {
+        create: true,
+      });
+      for (const file of folder.files) {
+        await writePackFile(targetDirectory, file.fileName, file.blob);
+      }
     }
     await writePackFile(
       cssDirectory,
       `${safeFilename(cssFileNameInput.value, "styles")}.css`,
-      new Blob([], { type: "text/css" }),
+      new Blob([customCssInput.value], { type: "text/css" }),
     );
-    packInfo.textContent = `Saved ${textureAssets.length} texture${textureAssets.length === 1 ? "" : "s"} and ${models.length} model${models.length === 1 ? "" : "s"} in ${packName} under ${parentDirectory.name}.`;
+    const manifest = {
+      name: packNameInput.value.trim() || "Bloxd Texture Pack",
+      author: packAuthorInput.value.trim() || "Creator",
+      version: packVersionInput.value.trim() || "1.0.0",
+      description: packDescInput.value.trim() || "Custom Bloxd.io texture pack built with BloxdMaker.",
+      textures: usedTextureNames.map((n) => `${n}.png`),
+      models: modelFiles.map((m) => `${m.name}.glb`),
+      skyboxes: skyboxFolders.map((s) => s.folderName),
+    };
+    await writePackFile(
+      packDirectory,
+      "manifest.json",
+      new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }),
+    );
+    packInfo.textContent = `Saved ${textureAssets.length} textures, ${modelFiles.length} models, ${skyboxFolders.length} skyboxes, CSS, and manifest.json in ${packName}.`;
   } catch (error) {
     packInfo.textContent =
       error instanceof DOMException && error.name === "AbortError"
@@ -1256,93 +945,51 @@ async function exportTexturePack(): Promise<void> {
   }
 }
 
-modelCanvas.addEventListener("pointerdown", (event) => {
-  dragStart = {
-    x: event.clientX,
-    y: event.clientY,
-    pointerX: cameraAzimuth,
-    pointerY: cameraElevation,
-  };
-  cameraMoved = false;
-  modelCanvas.setPointerCapture(event.pointerId);
-});
-modelCanvas.addEventListener("pointermove", (event) => {
-  if (!dragStart) return;
-  const deltaX = event.clientX - dragStart.x;
-  const deltaY = event.clientY - dragStart.y;
-  if (Math.hypot(deltaX, deltaY) > 3) cameraMoved = true;
-  if (!cameraMoved) return;
-  cameraAzimuth = dragStart.pointerX - deltaX * 0.008;
-  cameraElevation = Math.max(
-    0.12,
-    Math.min(1.48, dragStart.pointerY + deltaY * 0.008),
-  );
-  renderModel();
-});
-modelCanvas.addEventListener("pointerup", (event) => {
-  if (dragStart && !cameraMoved) handleModelClick(event);
-  dragStart = null;
-  cameraMoved = false;
-});
-modelCanvas.addEventListener("pointercancel", () => {
-  dragStart = null;
-  cameraMoved = false;
-});
-modelCanvas.addEventListener(
-  "wheel",
-  (event) => {
-    event.preventDefault();
-    cameraDistance = Math.max(
-      7,
-      Math.min(28, cameraDistance * Math.exp(event.deltaY * 0.001)),
-    );
-    renderModel();
-  },
-  { passive: false },
-);
-window.addEventListener("resize", renderModel);
-modelLayerInput.addEventListener("input", () => {
-  const layer = Math.max(
-    0,
-    Math.min(modelGridSize - 1, Math.trunc(Number(modelLayerInput.value) || 0)),
-  );
-  modelLayerInput.value = String(layer);
-  renderModel();
-});
-document.querySelector("#clearModel")!.addEventListener("click", () => {
-  voxels.clear();
-  renderModel();
-});
-document.querySelector("#resetModelView")!.addEventListener("click", () => {
-  cameraAzimuth = Math.PI / 4;
-  cameraElevation = Math.PI / 5;
-  cameraDistance = 15;
-  renderModel();
-});
-document
-  .querySelector("#addModel")!
-  .addEventListener("click", () => addModel(false));
-document
-  .querySelector("#duplicateModel")!
-  .addEventListener("click", () => addModel(true));
-deleteModelButton.addEventListener("click", deleteCurrentModel);
-modelNameInput.addEventListener("input", () => {
-  models[currentModelIndex].name = modelNameInput.value;
-  renderModelList();
-});
-exportModelButton.addEventListener("click", () => {
-  const model = models[currentModelIndex];
-  const blob = createGlb(model);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${safeFilename(model.name, "model")}.glb`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
 exportPackButton.addEventListener("click", () => {
   void exportTexturePack();
 });
-renderModel();
+
+modelApi = createModelMaker({
+  uniqueAssetName,
+  getActiveTexture() {
+    saveCurrentTexture();
+    const current = textureAssets[selectedTextureIndex];
+    return current ? current.imageData : null;
+  },
+  onChange() {
+    updatePackExportState();
+  },
+});
+
+skyboxApi = createSkyboxMaker({
+  uniqueAssetName,
+  getActiveTexture() {
+    saveCurrentTexture();
+    const current = textureAssets[selectedTextureIndex];
+    return current ? current.imageData : null;
+  },
+  onChange() {
+    updatePackExportState();
+  },
+});
+
+initBmAi({
+  page: "texturepack",
+  title: "BM AI — Texture Pack Helper",
+  placeholder: "Ask BM AI to test your CSS or pack setup…",
+  getCode: () => customCssInput.value,
+  applyCode: (fixed) => {
+    customCssInput.value = fixed;
+  },
+  getContext: () => {
+    const active = textureAssets[selectedTextureIndex];
+    return [
+      `Pack name: ${packNameInput.value.trim() || "Bloxd Texture Pack"}`,
+      `Active texture: ${active ? `${active.name} (${active.resolution}x${active.resolution})` : "none"}`,
+      `Textures in pack: ${textureAssets.length}`,
+      `CSS file: ${safeFilename(cssFileNameInput.value, "styles")}.css`,
+    ].join("\n");
+  },
+});
+
+updatePackExportState();
