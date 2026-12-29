@@ -5,8 +5,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111827" />
+    <link rel="icon" type="image/svg+xml" href="assets/bloxdmaker-icon.svg" />
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="apple-touch-icon" href="assets/bloxdmaker-icon.png" />
     <title>BloxdMaker — Create for Bloxd.io</title>
+    <meta name="description" content="Creative tools for building Bloxd.io textures, models, animations, and cutscenes." />
+    <meta property="og:title" content="BloxdMaker" />
+    <meta property="og:description" content="Creative tools for building Bloxd.io textures, models, animations, and cutscenes." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -201,6 +208,12 @@
         color: #eaf0ff;
         text-decoration: underline;
       }
+      @media (max-width: 560px) {
+        .logo img {
+          width: 44px;
+          height: 44px;
+        }
+      }
       @media (max-width: 760px) {
         header {
           align-items: flex-start;
@@ -234,8 +247,10 @@
   <body>
     <header>
       <a class="logo" href="index.html"
-        ><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo"
-      /></a>
+        ><picture
+          ><source media="(max-width: 560px)" srcset="assets/bloxdmaker-icon.svg"
+          /><img src="assets/bloxdmaker-logo.svg" alt="BloxdMaker Logo" /></picture
+      ></a>
       <nav>
         <a class="active" href="index.html"
           ><i class="fa-solid fa-house"></i> Home</a
